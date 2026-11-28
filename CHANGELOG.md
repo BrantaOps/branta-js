@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `POST /v2/payments` now sends an `X-Branta-SDK` header (language and SDK version). GETs are unchanged.
 
 ### Changed
-- The SDK now sends `brand` on `POST /v2/payments` instead of `child_platform`. This requires a Branta server that accepts `brand`. Responses with either `brand` or `child_platform` are read into `brand` and the deprecated `childPlatform`.
+- The SDK now sends `brand` on `POST /v2/payments` instead of `child_platform`. Responses with either `brand` or `child_platform` are read into `brand` and the deprecated `childPlatform`.
 
 ### Deprecated
 - `PaymentBuilder.setChildPlatform` and `Payment.childPlatform`. Use `setBrand` / `brand`.
