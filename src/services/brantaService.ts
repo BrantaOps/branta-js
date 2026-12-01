@@ -61,7 +61,7 @@ const copyPayment = (payment: Payment): Payment => {
 };
 
 const addressesMatch = (a: string, b: string, caseSensitive = false): boolean => {
-  // Base58 is case-sensitive. A Solana address can start with "bc1", so skip the bech32 and 0x folds.
+  // Solana addresses are base58, so compare them exactly. Skip the bech32 and 0x folds: a base58 address can begin with "bc1".
   if (caseSensitive) return a === b;
   const isBech32 = (v: string): boolean => /^(bc|tb|bcrt)1/i.test(v);
   if (isBech32(a) && isBech32(b)) return a.toLowerCase() === b.toLowerCase();
