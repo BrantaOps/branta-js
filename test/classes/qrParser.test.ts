@@ -177,6 +177,8 @@ describe('QRParser', () => {
       `solana:https://example.com/pay?spl-token=${mint}&branta_id=abc&branta_secret=1234`,
       `solana:short?spl-token=${mint}&branta_id=abc&branta_secret=1234`,
       `solana:?spl-token=${mint}&branta_id=abc&branta_secret=1234`,
+      `solana:/${recipient}?spl-token=${mint}&branta_id=abc&branta_secret=1234`,
+      `solana://${recipient}?spl-token=${mint}&branta_id=abc&branta_secret=1234`,
       `sol:${recipient}?spl-token=${mint}&branta_id=abc&branta_secret=1234`,
     ];
 

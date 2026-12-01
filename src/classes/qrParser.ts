@@ -88,7 +88,8 @@ const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
  * The recipient is the base58 path, case-sensitive. A URL there is a transaction request, which is not bound.
  */
 const parseSolanaPay = (uri: URL): { type: DestinationType; address: string } | undefined => {
-  const address = uri.pathname.replace(/^\//, '');
+  // The path is the recipient and nothing else. `solana:/<addr>` is not the documented shape.
+  const address = uri.pathname;
   if (!SOLANA_ADDRESS.test(address)) return undefined;
   const mint = parseQueryString(uri.search).get('spl-token');
   if (mint === undefined) return undefined;
