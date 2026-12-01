@@ -352,6 +352,39 @@ describeLiveWrite('Staging multi-rail SDK round-trips', () => {
     expect(swapped.status).toBe(VerifyStatus.Tampered);
   }, 45000);
 
+  test('solana: dual-token payment binds the scanned token only', async () => {
+    const usdt = 'DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL';
+    const usdc = 'H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA';
+    const payment = service
+      .createPaymentBuilder()
+      .addDestination(usdt, DestinationType.UsdtSolana)
+      .addDestination(usdc, DestinationType.UsdcSolana)
+      .setTtl(180)
+      .build();
+
+    const { secret, payment: created } = await service.addPayment(payment);
+    // Same branta_id can be either ciphertext; use the USDT leg as lookup (first destination).
+    const encryptedUsdt = created.destinations[0]!.value;
+
+    const solUsdt = { solana: { mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB' } };
+    const solUsdc = { solana: { mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' } };
+    const matchUsdt = await service.verify(secretKeyUri(solUsdt, usdt, encryptedUsdt, secret));
+    expect(matchUsdt.status).toBe(VerifyStatus.Match);
+    if (matchUsdt.status !== VerifyStatus.Match) throw new Error('expected usdt match');
+    expect(matchUsdt.matchedDestinations.map((d) => d.type)).toEqual([DestinationType.UsdtSolana]);
+    const usdcDest = matchUsdt.payments[0]!.destinations.find((d) => d.type === DestinationType.UsdcSolana);
+    expect(usdcDest?.isEncrypted).not.toBe(false);
+
+    const matchUsdc = await service.verify(secretKeyUri(solUsdc, usdc, encryptedUsdt, secret));
+    expect(matchUsdc.status).toBe(VerifyStatus.Match);
+    if (matchUsdc.status !== VerifyStatus.Match) throw new Error('expected usdc match');
+    expect(matchUsdc.matchedDestinations.map((d) => d.type)).toEqual([DestinationType.UsdcSolana]);
+
+    // One rail's recipient under the other rail's mint is a swap.
+    const swapped = await service.verify(secretKeyUri(solUsdc, usdt, encryptedUsdt, secret));
+    expect(swapped.status).toBe(VerifyStatus.Tampered);
+  }, 45000);
+
   test('reject unknown type usdc_ton at addPayment', async () => {
     const payment = service
       .createPaymentBuilder()

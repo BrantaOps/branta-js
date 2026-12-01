@@ -723,6 +723,8 @@ describe('BrantaService', () => {
       ['lowercased mint', solanaPay(UsdtSolanaAddress, SolanaUsdtMint.toLowerCase(), EncryptedUsdtSolanaAddress, Secret)],
       ['transaction request URL', `solana:https://example.com/pay?spl-token=${SolanaUsdtMint}&branta_id=abc&branta_secret=1234`],
       ['recipient is not base58', `solana:not-a-solana-address?spl-token=${SolanaUsdtMint}&branta_id=abc&branta_secret=1234`],
+      ['slash before the recipient', `solana:/${UsdtSolanaAddress}?spl-token=${SolanaUsdtMint}&branta_id=abc&branta_secret=1234`],
+      ['double slash before the recipient', `solana://${UsdtSolanaAddress}?spl-token=${SolanaUsdtMint}&branta_id=abc&branta_secret=1234`],
     ])('verify_solanaPayUri_%s_returnsUnknownWithoutGet', async (_name, uri) => {
       expectUnknown(await service.verify(uri));
       expect(clientMock.getPayments).not.toHaveBeenCalled();
