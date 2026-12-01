@@ -8,7 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - `usdt_solana` and `usdc_solana` verify. `verify` reads a Solana Pay `solana:<recipient>?spl-token=<mint>&amount=<decimal>&branta_id=<id>&branta_secret=<secret>` transfer URI. The `spl-token` mint selects one destination type, and the recipient is the bound value. The recipient and mint are case-sensitive. A missing `spl-token` (native SOL), an unlisted mint, or a transaction-request URL is `unknown`. `amount` is not part of the match.
+- `PaymentBuilder.setBrand(name, logoUrl?, logoLightUrl?)` and `Payment.brand`.
 - `POST /v2/payments` now sends an `X-Branta-SDK` header (language and SDK version). GETs are unchanged.
+
+### Changed
+- The SDK now sends `brand` on `POST /v2/payments` instead of `child_platform`. This requires a Branta server that accepts `brand`. Responses with either `brand` or `child_platform` are read into `brand` and the deprecated `childPlatform`.
+
+### Deprecated
+- `PaymentBuilder.setChildPlatform` and `Payment.childPlatform`. Use `setBrand` / `brand`.
 
 ### Documentation
 - `hmacSecret` is documented. It signs `addPayment` for platforms with Require HMAC on. The README links to the HMAC signing docs.
