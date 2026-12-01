@@ -1,6 +1,6 @@
 {
   "name": "@branta-ops/branta",
-  "version": "4.4.0",
+  "version": "4.5.0",
   "description": "JavaScript SDK for Branta: verify a payment destination or register one.",
   "homepage": "https://github.com/BrantaOps/branta-js#readme",
   "bugs": {
