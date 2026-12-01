@@ -143,8 +143,8 @@ export class QRParser {
     }
 
     const scheme = uri.protocol.replace(/:$/, '').toLowerCase();
-    if (scheme === 'ethereum') {
-      const transfer = parseEip681(uri);
+    if (scheme === 'ethereum' || scheme === 'solana') {
+      const transfer = scheme === 'ethereum' ? parseEip681(uri) : parseSolanaPay(uri);
       if (transfer !== undefined) {
         this.destinations.push({ value: transfer.address, type: transfer.type, secretKey: true });
         this.expectedSecretKeyTypes = [transfer.type];
@@ -152,20 +152,7 @@ export class QRParser {
         this.onChainEncryptionText = queryParams.get('branta_id');
         this.onChainEncryptionSecret = queryParams.get('branta_secret');
       } else {
-        this.destinations.push({ value: text });
-      }
-      return;
-    }
-
-    if (scheme === 'solana') {
-      const transfer = parseSolanaPay(uri);
-      if (transfer !== undefined) {
-        this.destinations.push({ value: transfer.address, type: transfer.type, secretKey: true });
-        this.expectedSecretKeyTypes = [transfer.type];
-        const queryParams = parseQueryString(uri.search);
-        this.onChainEncryptionText = queryParams.get('branta_id');
-        this.onChainEncryptionSecret = queryParams.get('branta_secret');
-      } else {
+        // Not a transfer this SDK can bind. Keep the raw text so it is `unknown`.
         this.destinations.push({ value: text });
       }
       return;
