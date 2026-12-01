@@ -33,6 +33,8 @@ type SecretKeyRail = {
   caseFold?: boolean;
   /** Set for EIP-681 EVM rails. Bitcoin leaves it unset. */
   eip681?: { chainId: number; contract: string };
+  /** Set for Solana Pay rails. Base58 is case-sensitive. */
+  solana?: { mint: string };
 };
 
 type DerivedKeyRail = {
@@ -129,6 +131,20 @@ const secretKeyRails: SecretKeyRail[] = [
     caseFold: true,
     eip681: { chainId: 42161, contract: '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9' },
   },
+  {
+    kind: 'secret',
+    type: DestinationType.UsdtSolana,
+    address: 'DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL',
+    swapped: 'H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA',
+    solana: { mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB' },
+  },
+  {
+    kind: 'secret',
+    type: DestinationType.UsdcSolana,
+    address: 'H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA',
+    swapped: 'DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL',
+    solana: { mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' },
+  },
 ];
 
 const derivedKeyRails: DerivedKeyRail[] = [
@@ -150,7 +166,7 @@ const derivedKeyRails: DerivedKeyRail[] = [
 ];
 
 const secretKeyUri = (
-  rail: Pick<SecretKeyRail, 'eip681'>,
+  rail: Pick<SecretKeyRail, 'eip681' | 'solana'>,
   recipient: string,
   encrypted: string,
   secret: string,
@@ -158,12 +174,18 @@ const secretKeyUri = (
   if (rail.eip681 !== undefined) {
     return `ethereum:${rail.eip681.contract}@${rail.eip681.chainId}/transfer?address=${recipient}&uint256=1000000&branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
   }
+  if (rail.solana !== undefined) {
+    return `solana:${recipient}?spl-token=${rail.solana.mint}&amount=1&branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
+  }
   return `bitcoin:${recipient}?branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
 };
 
 const uriWithoutBranta = (rail: SecretKeyRail) => {
   if (rail.eip681 !== undefined) {
     return `ethereum:${rail.eip681.contract}@${rail.eip681.chainId}/transfer?address=${rail.address}&uint256=1000000`;
+  }
+  if (rail.solana !== undefined) {
+    return `solana:${rail.address}?spl-token=${rail.solana.mint}&amount=1`;
   }
   return `bitcoin:${rail.address}`;
 };
@@ -223,8 +245,6 @@ describeLiveWrite('Staging multi-rail SDK round-trips', () => {
   test.each([
     { type: DestinationType.UsdtTron, address: 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb', scheme: 'tron' },
     { type: DestinationType.UsdtTon, address: 'EQDtFpEwcFAEcRe5mLVh2N6C0y-_tur3BYOM93pEZPw390by', scheme: 'ton' },
-    { type: DestinationType.UsdtSolana, address: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', scheme: 'sol' },
-    { type: DestinationType.UsdcSolana, address: '7EqQdEULxWcraVx3mXKFjc84LhCkMGZCkRuDofycyinf', scheme: 'sol' },
   ])(
     'post-only $type: addPayment encrypts and $scheme does not verify',
     async (rail) => {
@@ -329,6 +349,39 @@ describeLiveWrite('Staging multi-rail SDK round-trips', () => {
     const swapped = await service.verify(
       secretKeyUri(ethUsdt, '0x9999999999999999999999999999999999999999', encryptedUsdt, secret),
     );
+    expect(swapped.status).toBe(VerifyStatus.Tampered);
+  }, 45000);
+
+  test('solana: dual-token payment binds the scanned token only', async () => {
+    const usdt = 'DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL';
+    const usdc = 'H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA';
+    const payment = service
+      .createPaymentBuilder()
+      .addDestination(usdt, DestinationType.UsdtSolana)
+      .addDestination(usdc, DestinationType.UsdcSolana)
+      .setTtl(180)
+      .build();
+
+    const { secret, payment: created } = await service.addPayment(payment);
+    // Same branta_id can be either ciphertext; use the USDT leg as lookup (first destination).
+    const encryptedUsdt = created.destinations[0]!.value;
+
+    const solUsdt = { solana: { mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB' } };
+    const solUsdc = { solana: { mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' } };
+    const matchUsdt = await service.verify(secretKeyUri(solUsdt, usdt, encryptedUsdt, secret));
+    expect(matchUsdt.status).toBe(VerifyStatus.Match);
+    if (matchUsdt.status !== VerifyStatus.Match) throw new Error('expected usdt match');
+    expect(matchUsdt.matchedDestinations.map((d) => d.type)).toEqual([DestinationType.UsdtSolana]);
+    const usdcDest = matchUsdt.payments[0]!.destinations.find((d) => d.type === DestinationType.UsdcSolana);
+    expect(usdcDest?.isEncrypted).not.toBe(false);
+
+    const matchUsdc = await service.verify(secretKeyUri(solUsdc, usdc, encryptedUsdt, secret));
+    expect(matchUsdc.status).toBe(VerifyStatus.Match);
+    if (matchUsdc.status !== VerifyStatus.Match) throw new Error('expected usdc match');
+    expect(matchUsdc.matchedDestinations.map((d) => d.type)).toEqual([DestinationType.UsdcSolana]);
+
+    // One rail's recipient under the other rail's mint is a swap.
+    const swapped = await service.verify(secretKeyUri(solUsdc, usdt, encryptedUsdt, secret));
     expect(swapped.status).toBe(VerifyStatus.Tampered);
   }, 45000);
 
