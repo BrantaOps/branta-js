@@ -8,11 +8,13 @@ export interface Payment {
   /** Time to live in seconds. */
   ttl?: number;
   metadata?: string;
+  /** On a lookup, the name to show: the brand name, or the platform's own name when no brand was sent. */
   platform?: string;
+  /** Branta-hosted logo. Absent until hosting finishes, or when it failed. */
   platformLogoUrl?: string;
   platformLogoLightUrl?: string;
   parentPlatform?: Platform;
-  /** The payee a shared-key platform tags the payment with. Wins over `childPlatform` when both are set. */
+  /** What a shared-key platform sends with `setBrand`. A lookup does not return it, so read `platform` there. Wins over `childPlatform` when both are set. */
   brand?: Platform;
   /** @deprecated Use `brand`. */
   childPlatform?: Platform;

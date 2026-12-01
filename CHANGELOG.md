@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Documentation
+- A lookup returns the brand name as `payment.platform`, not `payment.brand`. README and the `Payment` field comments now say so.
+
 ## [4.5.0] - 2026-12-01
 
 ### Added

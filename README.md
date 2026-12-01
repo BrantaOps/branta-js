@@ -86,6 +86,8 @@ const payment = new PaymentBuilder()
   .build();
 ```
 
+`brand` is what you send. A lookup does not return it. To show the payee, read `payment.platform` (the brand name, or the platform's own name when no brand was sent) and `payment.platformLogoUrl` / `payment.platformLogoLightUrl`. When a brand is present, `payment.parentPlatform` is the shared-key platform. A logo appears only after Branta hosts it, so a lookup soon after the POST can have a name and no logo. Show the name and add the logo when it arrives.
+
 `setChildPlatform` and `payment.childPlatform` are the deprecated old names. They still work, and `setChildPlatform` calls `setBrand`. The SDK sends `brand`. A payload that carries `child_platform` instead is still read into both `brand` and `childPlatform`.
 
 ### HMAC signing
