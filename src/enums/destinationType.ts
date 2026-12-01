@@ -63,10 +63,8 @@ export const SOLANA_TOKEN_RAILS: readonly {
 export const solanaTokenType = (mint: string): DestinationType | undefined =>
   SOLANA_TOKEN_RAILS.find((rail) => rail.mint === mint)?.type;
 
-const SOLANA_DESTINATION_TYPES: ReadonlySet<DestinationType> = new Set(SOLANA_TOKEN_RAILS.map((rail) => rail.type));
-
 /** Solana addresses are case-sensitive base58. */
-export const isSolanaType = (type: DestinationType): boolean => SOLANA_DESTINATION_TYPES.has(type);
+export const isSolanaType = (type: DestinationType): boolean => SOLANA_TOKEN_RAILS.some((rail) => rail.type === type);
 
 /**
  * Address rails `addPayment` encrypts with one UUID.
