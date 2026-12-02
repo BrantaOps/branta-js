@@ -91,6 +91,12 @@ const brantaUsdtArbitrumLookup = (address = UsdtArbitrumAddress, secret = Secret
 
 const UsdtTronAddress = 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
 const EncryptedUsdtTronAddress = 'encrypted-usdt-tron-address';
+const TronUsdtContract = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+const SwappedTronAddress = 'TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV';
+const tronUri = (address: string, contract: string | undefined, brantaId: string, secret: string, extra = '') =>
+  `tron:${address}?${contract === undefined ? '' : `token=${contract}&`}${extra}branta_id=${encodeURIComponent(brantaId)}&branta_secret=${encodeURIComponent(secret)}`;
+const brantaUsdtTronLookup = (address = UsdtTronAddress, secret = Secret) =>
+  tronUri(address, TronUsdtContract, EncryptedUsdtTronAddress, secret);
 
 const UsdtTonAddress = 'EQDtFpEwcFAEcRe5mLVh2N6C0y-_tur3BYOM93pEZPw390by';
 const EncryptedUsdtTonAddress = 'encrypted-usdt-ton-address';
@@ -180,6 +186,7 @@ const makeAesMock = (Bolt11Hash: string, ArkHash: string): AesMock => {
     if (encryptedValue === EncryptedUsdtBaseAddress && secret === Secret) return UsdtBaseAddress;
     if (encryptedValue === EncryptedUsdcArbitrumAddress && secret === Secret) return UsdcArbitrumAddress;
     if (encryptedValue === EncryptedUsdtArbitrumAddress && secret === Secret) return UsdtArbitrumAddress;
+    if (encryptedValue === EncryptedUsdtTronAddress && secret === Secret) return UsdtTronAddress;
     if (encryptedValue === EncryptedUsdtSolanaAddress && secret === Secret) return UsdtSolanaAddress;
     if (encryptedValue === EncryptedUsdcSolanaAddress && secret === Secret) return UsdcSolanaAddress;
     if (encryptedValue === EncryptedBolt11 && secret === Bolt11Hash) return Bolt11Invoice;
@@ -266,6 +273,9 @@ const encryptedUsdcArbitrumPayment = (): Payment =>
 
 const encryptedUsdtArbitrumPayment = (): Payment =>
   new PaymentBuilder().addDestination(EncryptedUsdtArbitrumAddress, DestinationType.UsdtArbitrum).build();
+
+const encryptedUsdtTronPayment = (): Payment =>
+  new PaymentBuilder().addDestination(EncryptedUsdtTronAddress, DestinationType.UsdtTron).build();
 
 const encryptedUsdtSolanaPayment = (): Payment =>
   new PaymentBuilder().addDestination(EncryptedUsdtSolanaAddress, DestinationType.UsdtSolana).build();
@@ -742,6 +752,69 @@ describe('BrantaService', () => {
 
       const uri = `SOLANA:${UsdtSolanaAddress}?SPL-TOKEN=${SolanaUsdtMint}&Branta_Id=${encodeURIComponent(EncryptedUsdtSolanaAddress)}&BRANTA_SECRET=${Secret}`;
       expectMatch(await service.verify(uri));
+    });
+
+    test('verify_tronUri_returnsMatch', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTronAddress ? [encryptedUsdtTronPayment()] : [],
+      );
+
+      const { matchedDestinations } = expectMatch(await service.verify(brantaUsdtTronLookup()));
+      expect(matchedDestinations).toEqual([
+        expect.objectContaining({ value: UsdtTronAddress, type: DestinationType.UsdtTron, isEncrypted: false }),
+      ]);
+    });
+
+    test.each(['', '&amount=1', '&amount=999999'])('verify_tronUri_amountIsNotBound_%s', async (amount) => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTronAddress ? [encryptedUsdtTronPayment()] : [],
+      );
+
+      const uri = `${brantaUsdtTronLookup()}${amount}`;
+      expectMatch(await service.verify(uri));
+    });
+
+    test('verify_tronUri_swappedRecipient_isTampered', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTronAddress ? [encryptedUsdtTronPayment()] : [],
+      );
+
+      expectTampered(await service.verify(brantaUsdtTronLookup(SwappedTronAddress)));
+    });
+
+    test('verify_tronUri_recipientDifferingOnlyByCase_isTampered', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTronAddress ? [encryptedUsdtTronPayment()] : [],
+      );
+
+      expectTampered(await service.verify(brantaUsdtTronLookup(UsdtTronAddress.replace('y', 'Y'))));
+    });
+
+    test('verify_tronUri_schemeAndKeysAreCaseInsensitive', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTronAddress ? [encryptedUsdtTronPayment()] : [],
+      );
+
+      const uri = `TRON:${UsdtTronAddress}?TOKEN=${TronUsdtContract}&Branta_Id=${encodeURIComponent(EncryptedUsdtTronAddress)}&BRANTA_SECRET=${Secret}`;
+      expectMatch(await service.verify(uri));
+    });
+
+    test.each([
+      ['no token (native TRX)', tronUri(UsdtTronAddress, undefined, EncryptedUsdtTronAddress, Secret)],
+      ['unlisted contract', tronUri(UsdtTronAddress, UsdtTronAddress, EncryptedUsdtTronAddress, Secret)],
+      ['lowercased contract', tronUri(UsdtTronAddress, TronUsdtContract.toLowerCase(), EncryptedUsdtTronAddress, Secret)],
+      ['recipient is not a Tron address', tronUri('not-a-tron-address', TronUsdtContract, EncryptedUsdtTronAddress, Secret)],
+      ['recipient is an EVM address', tronUri('0x1111111111111111111111111111111111111111', TronUsdtContract, EncryptedUsdtTronAddress, Secret)],
+      ['slash before the recipient', tronUri(`/${UsdtTronAddress}`, TronUsdtContract, EncryptedUsdtTronAddress, Secret)],
+      ['double slash before the recipient', tronUri(`//${UsdtTronAddress}`, TronUsdtContract, EncryptedUsdtTronAddress, Secret)],
+    ])('verify_tronUri_%s_returnsUnknownWithoutGet', async (_name, uri) => {
+      expectUnknown(await service.verify(uri));
+      expect(clientMock.getPayments).not.toHaveBeenCalled();
+    });
+
+    test('verify_tronUri_withoutBrantaParams_returnsUnknownWithoutGet', async () => {
+      expectUnknown(await service.verify(`tron:${UsdtTronAddress}?token=${TronUsdtContract}&amount=1`));
+      expect(clientMock.getPayments).not.toHaveBeenCalled();
     });
 
     test.each([

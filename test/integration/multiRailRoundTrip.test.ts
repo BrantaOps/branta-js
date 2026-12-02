@@ -35,6 +35,8 @@ type SecretKeyRail = {
   eip681?: { chainId: number; contract: string };
   /** Set for Solana Pay rails. Base58 is case-sensitive. */
   solana?: { mint: string };
+  /** Set for `tron:` rails. Base58 is case-sensitive. */
+  tron?: { contract: string };
 };
 
 type DerivedKeyRail = {
@@ -145,6 +147,13 @@ const secretKeyRails: SecretKeyRail[] = [
     swapped: 'DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL',
     solana: { mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' },
   },
+  {
+    kind: 'secret',
+    type: DestinationType.UsdtTron,
+    address: 'TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV',
+    swapped: 'TD5gsCwxykWsLN9aPrq2TAfNjByuZKYp4E',
+    tron: { contract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t' },
+  },
 ];
 
 const derivedKeyRails: DerivedKeyRail[] = [
@@ -166,7 +175,7 @@ const derivedKeyRails: DerivedKeyRail[] = [
 ];
 
 const secretKeyUri = (
-  rail: Pick<SecretKeyRail, 'eip681' | 'solana'>,
+  rail: Pick<SecretKeyRail, 'eip681' | 'solana' | 'tron'>,
   recipient: string,
   encrypted: string,
   secret: string,
@@ -177,6 +186,9 @@ const secretKeyUri = (
   if (rail.solana !== undefined) {
     return `solana:${recipient}?spl-token=${rail.solana.mint}&amount=1&branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
   }
+  if (rail.tron !== undefined) {
+    return `tron:${recipient}?token=${rail.tron.contract}&branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
+  }
   return `bitcoin:${recipient}?branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
 };
 
@@ -186,6 +198,9 @@ const uriWithoutBranta = (rail: SecretKeyRail) => {
   }
   if (rail.solana !== undefined) {
     return `solana:${rail.address}?spl-token=${rail.solana.mint}&amount=1`;
+  }
+  if (rail.tron !== undefined) {
+    return `tron:${rail.address}?token=${rail.tron.contract}`;
   }
   return `bitcoin:${rail.address}`;
 };
@@ -243,7 +258,6 @@ describeLiveWrite('Staging multi-rail SDK round-trips', () => {
   );
 
   test.each([
-    { type: DestinationType.UsdtTron, address: 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb', scheme: 'tron' },
     { type: DestinationType.UsdtTon, address: 'EQDtFpEwcFAEcRe5mLVh2N6C0y-_tur3BYOM93pEZPw390by', scheme: 'ton' },
   ])(
     'post-only $type: addPayment encrypts and $scheme does not verify',

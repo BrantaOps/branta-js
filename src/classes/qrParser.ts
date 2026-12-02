@@ -1,9 +1,9 @@
-import { DestinationType, evmTokenType, solanaTokenType } from '../enums/destinationType.js';
+import { DestinationType, evmTokenType, solanaTokenType, tronTokenType } from '../enums/destinationType.js';
 import { getDerivedKeyType, isArk, isBolt11, isSilentPayment } from '../extensions/brantaExtensions.js';
 
 export interface QrDestination {
   value: string;
-  /** Rail this value belongs to. Set for bitcoin, ERC-681, and Solana Pay. */
+  /** Rail this value belongs to. Set for bitcoin, ERC-681, Solana Pay, and `tron:`. */
   type?: DestinationType;
   /** Visible address that participates in the secret-key swap check. */
   secretKey?: boolean;
@@ -98,6 +98,23 @@ const parseSolanaPay = (uri: URL): { type: DestinationType; address: string } | 
   return { type, address };
 };
 
+const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+
+/**
+ * Tron transfer. `token` selects one destination type, and a missing or unlisted contract is not bound.
+ * The recipient is the base58 path, case-sensitive. A missing `token` is a native TRX request, which is not bound.
+ */
+const parseTron = (uri: URL): { type: DestinationType; address: string } | undefined => {
+  // The path is the recipient and nothing else. `tron:/<addr>` is not the documented shape.
+  const address = uri.pathname;
+  if (!TRON_ADDRESS.test(address)) return undefined;
+  const contract = parseQueryString(uri.search).get('token');
+  if (contract === undefined) return undefined;
+  const type = tronTokenType(contract);
+  if (type === undefined) return undefined;
+  return { type, address };
+};
+
 const parseQueryString = (query: string): Map<string, string> => {
   const result = new Map<string, string>();
   const trimmed = query.replace(/^\?/, '');
@@ -127,6 +144,7 @@ export class QRParser {
    * Destination types this scan may decrypt.
    * ERC-681 sets one type from the chain id and token contract.
    * Solana Pay sets one type from the `spl-token` mint.
+   * `tron:` sets one type from the `token` contract.
    * Bitcoin sets `bitcoin_address`.
    */
   expectedSecretKeyTypes?: readonly DestinationType[];
@@ -143,8 +161,9 @@ export class QRParser {
     }
 
     const scheme = uri.protocol.replace(/:$/, '').toLowerCase();
-    if (scheme === 'ethereum' || scheme === 'solana') {
-      const transfer = scheme === 'ethereum' ? parseEip681(uri) : parseSolanaPay(uri);
+    if (scheme === 'ethereum' || scheme === 'solana' || scheme === 'tron') {
+      const transfer =
+        scheme === 'ethereum' ? parseEip681(uri) : scheme === 'solana' ? parseSolanaPay(uri) : parseTron(uri);
       if (transfer !== undefined) {
         this.destinations.push({ value: transfer.address, type: transfer.type, secretKey: true });
         this.expectedSecretKeyTypes = [transfer.type];

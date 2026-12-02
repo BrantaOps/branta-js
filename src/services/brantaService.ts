@@ -3,7 +3,7 @@ import { WEB_CRYPTO_UNAVAILABLE_MESSAGE } from '../classes/aesEncryption.js';
 import { AesEncryptionService } from '../classes/aesEncryptionService.js';
 import { BrantaApiOptions } from '../classes/brantaApiOptions.js';
 import { BrantaEnvironment } from '../enums/brantaEnvironment.js';
-import { DestinationType, isSecretKeyAddressType, isSolanaType } from '../enums/destinationType.js';
+import { DestinationType, isSecretKeyAddressType, isSolanaType, isTronType } from '../enums/destinationType.js';
 import { BrantaPaymentException, BrantaPaymentExceptionReason } from '../exceptions/brantaPaymentException.js';
 import { IncompleteError } from '../exceptions/incompleteError.js';
 import {
@@ -61,7 +61,7 @@ const copyPayment = (payment: Payment): Payment => {
 };
 
 const addressesMatch = (a: string, b: string, caseSensitive = false): boolean => {
-  // Solana addresses are base58, so compare them exactly. Skip the bech32 and 0x folds: a base58 address can begin with "bc1".
+  // Solana and Tron addresses are base58, so compare them exactly. Skip the bech32 and 0x folds: a base58 address can begin with "bc1".
   if (caseSensitive) return a === b;
   const isBech32 = (v: string): boolean => /^(bc|tb|bcrt)1/i.test(v);
   if (isBech32(a) && isBech32(b)) return a.toLowerCase() === b.toLowerCase();
@@ -87,7 +87,7 @@ const uniformOnChainAddress = (parser: QRParser): string | undefined => {
   return first;
 };
 
-/** Types this scan may decrypt. One ERC-681 or Solana Pay rail, or bitcoin. */
+/** Types this scan may decrypt. One ERC-681, Solana Pay, or `tron:` rail, or bitcoin. */
 const expectedSecretKeyTypes = (parser: QRParser): ReadonlySet<DestinationType> | undefined => {
   if (parser.expectedSecretKeyTypes === undefined || parser.expectedSecretKeyTypes.length === 0) {
     return undefined;
@@ -304,7 +304,7 @@ export class BrantaService implements IBrantaService {
       // A decrypted value that is not the scanned address stays encrypted.
       if (
         expectedOnChainAddress !== undefined &&
-        !addressesMatch(decrypted, expectedOnChainAddress, isSolanaType(destination.type))
+        !addressesMatch(decrypted, expectedOnChainAddress, isSolanaType(destination.type) || isTronType(destination.type))
       ) {
         continue;
       }
