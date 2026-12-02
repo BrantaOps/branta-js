@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { DestinationType, EVM_TOKEN_RAILS, SOLANA_TOKEN_RAILS } from '../../src/enums/destinationType.js';
+import { DestinationType, EVM_TOKEN_RAILS, SOLANA_TOKEN_RAILS, TRON_TOKEN_RAILS } from '../../src/enums/destinationType.js';
 import { QRParser } from '../../src/classes/qrParser.js';
 
 describe('QRParser', () => {
@@ -187,6 +187,57 @@ describe('QRParser', () => {
       expect(result.expectedSecretKeyTypes).toBeUndefined();
       expect(result.onChainEncryptionText).toBeUndefined();
       expect(result.destinationType).toBeUndefined();
+    }
+  });
+
+  test.each(TRON_TOKEN_RAILS)('qrParser_tron_$type_bindsRecipientAndOneType', (rail) => {
+    const recipient = 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
+    const result = new QRParser(
+      `tron:${recipient}?token=${rail.contract}&amount=50.0&branta_id=abc%2Bdef%3D&branta_secret=sec`,
+    );
+
+    expect(result.destination).toBe(recipient);
+    expect(result.destinationType).toBe(rail.type);
+    expect(result.destinations).toHaveLength(1);
+    expect(result.destinations[0]!.secretKey).toBe(true);
+    expect(result.expectedSecretKeyTypes).toEqual([rail.type]);
+    expect(result.onChainEncryptionText).toBe('abc+def=');
+    expect(result.onChainEncryptionSecret).toBe('sec');
+  });
+
+  test('qrParser_tron_keepsRecipientCase_andFirstRepeatedKeyWins', () => {
+    const recipient = 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
+    const contract = TRON_TOKEN_RAILS[0]!.contract;
+    const result = new QRParser(
+      `TRON:${recipient}?TOKEN=${contract}&token=${recipient}&branta_id=id&branta_secret=sec#token=${recipient}`,
+    );
+
+    expect(result.destination).toBe(recipient);
+    expect(result.destinationType).toBe(TRON_TOKEN_RAILS[0]!.type);
+  });
+
+  test('qrParser_tron_doesNotBindIncompleteForms', () => {
+    const recipient = 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
+    const contract = TRON_TOKEN_RAILS[0]!.contract;
+    const forms = [
+      `tron:${recipient}?amount=50.0&branta_id=abc&branta_secret=1234`,
+      `tron:${recipient}?token=${recipient}&branta_id=abc&branta_secret=1234`,
+      `tron:${recipient}?token=${contract.toLowerCase()}&branta_id=abc&branta_secret=1234`,
+      `tron:https://example.com/pay?token=${contract}&branta_id=abc&branta_secret=1234`,
+      `tron:short?token=${contract}&branta_id=abc&branta_secret=1234`,
+      `tron:?token=${contract}&branta_id=abc&branta_secret=1234`,
+      `tron:${recipient.slice(1)}?token=${contract}&branta_id=abc&branta_secret=1234`,
+      `tron:B${recipient.slice(1)}?token=${contract}&branta_id=abc&branta_secret=1234`,
+      `tron:/${recipient}?token=${contract}&branta_id=abc&branta_secret=1234`,
+      `tron://${recipient}?token=${contract}&branta_id=abc&branta_secret=1234`,
+    ];
+
+    for (const uri of forms) {
+      const result = new QRParser(uri);
+      expect(result.expectedSecretKeyTypes).toBeUndefined();
+      expect(result.onChainEncryptionText).toBeUndefined();
+      expect(result.destinationType).toBeUndefined();
+      expect(result.destinations[0]!.secretKey).toBeUndefined();
     }
   });
 

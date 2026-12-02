@@ -67,14 +67,29 @@ export const solanaTokenType = (mint: string): DestinationType | undefined =>
 export const isSolanaType = (type: DestinationType): boolean => SOLANA_TOKEN_RAILS.some((rail) => rail.type === type);
 
 /**
+ * Tron `tron:<recipient>?token=<contract>` rails.
+ * The contract selects one destination type. Contracts are base58, so they are case-sensitive.
+ */
+export const TRON_TOKEN_RAILS: readonly {
+  contract: string;
+  type: DestinationType;
+}[] = [{ contract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', type: DestinationType.UsdtTron }];
+
+export const tronTokenType = (contract: string): DestinationType | undefined =>
+  TRON_TOKEN_RAILS.find((rail) => rail.contract === contract)?.type;
+
+/** Tron addresses are case-sensitive base58. */
+export const isTronType = (type: DestinationType): boolean => TRON_TOKEN_RAILS.some((rail) => rail.type === type);
+
+/**
  * Address rails `addPayment` encrypts with one UUID.
- * Tron and TON stay here so POST still works. They have no verify URI.
+ * TON stays here so POST still works. It has no verify URI.
  */
 const UUID_SECRET_DESTINATION_TYPES: ReadonlySet<DestinationType> = new Set([
   DestinationType.BitcoinAddress,
   ...EVM_TOKEN_RAILS.map((rail) => rail.type),
   ...SOLANA_TOKEN_RAILS.map((rail) => rail.type),
-  DestinationType.UsdtTron,
+  ...TRON_TOKEN_RAILS.map((rail) => rail.type),
   DestinationType.UsdtTon,
 ]);
 

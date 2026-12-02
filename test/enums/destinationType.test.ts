@@ -4,8 +4,11 @@ import {
   evmTokenType,
   isSecretKeyAddressType,
   isSolanaType,
+  isTronType,
   SOLANA_TOKEN_RAILS,
   solanaTokenType,
+  TRON_TOKEN_RAILS,
+  tronTokenType,
 } from '../../src/enums/destinationType.js';
 
 describe('destinationType', () => {
@@ -36,6 +39,16 @@ describe('destinationType', () => {
     expect(isSolanaType(DestinationType.UsdtSolana)).toBe(true);
     expect(isSolanaType(DestinationType.UsdtBase)).toBe(false);
     expect(isSolanaType(DestinationType.BitcoinAddress)).toBe(false);
+  });
+
+  test('tronTokenType_selectsOneRailFromContract', () => {
+    expect(TRON_TOKEN_RAILS).toHaveLength(1);
+    expect(tronTokenType('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t')).toBe(DestinationType.UsdtTron);
+    expect(tronTokenType('tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t')).toBeUndefined();
+    expect(tronTokenType('')).toBeUndefined();
+    expect(isTronType(DestinationType.UsdtTron)).toBe(true);
+    expect(isTronType(DestinationType.UsdtSolana)).toBe(false);
+    expect(isTronType(DestinationType.UsdtTon)).toBe(false);
   });
 
   test('isSecretKeyAddressType_includesBitcoinEvmAndPostOnlyStables', () => {
