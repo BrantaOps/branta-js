@@ -25,22 +25,18 @@ const result = await service.verify(input);
 
 switch (result.status) {
   case "match":
-    // Card: result.payments[0]. Link result.verifyUrl.
-    // Pay result.matchedDestinations[0].value for result.matchedDestinations[0].type.
+    // verified: result.payments, result.matchedDestinations, result.verifyUrl
     break;
   case "unknown":
-    // Not in Branta, including a 404. Show nothing.
     break;
   case "tampered":
-    // The destination was altered. Warn. Do not show a verified card.
     break;
   case "incomplete":
-    // Branta could not complete the check. Tell the user. Do not block send.
     break;
 }
 ```
 
-Rules for each status: [Status rules](https://developer.branta.pro/setup/send/status-rules). Supported types: [Destination types](https://developer.branta.pro/destination-types).
+What to show for each status: [Send](https://developer.branta.pro/setup/send). What produces each status: [Status rules](https://developer.branta.pro/setup/send/status-rules).
 
 A missing crypto implementation throws `crypto_unavailable`.
 
@@ -73,7 +69,7 @@ const brantaId = created.destinations[0].value;
 // branta_id is brantaId, URL-encoded. Link the sender to verifyUrl.
 ```
 
-`addPayment` accepts the types on [Destination types](https://developer.branta.pro/destination-types). Pass the type for stablecoins. A bare address is not auto-detected. `UsdtTon` also encrypts and posts, but no URI verifies it.
+`addPayment` accepts the types on [Destination types](https://developer.branta.pro/destination-types).
 
 ### Brand
 
@@ -86,11 +82,9 @@ const payment = new PaymentBuilder()
   .build();
 ```
 
-`setChildPlatform` and `payment.childPlatform` are the deprecated old names. They still work, and `setChildPlatform` calls `setBrand`. The SDK sends `brand`. A payload that carries `child_platform` instead is still read into both `brand` and `childPlatform`.
-
 ### HMAC signing
 
-If Branta enabled Require HMAC on your platform, create a Secret in Guardrail and pass it as `hmacSecret`. The service signs each `addPayment`. Keep it server-side. See [HMAC signing](https://developer.branta.pro/setup/receive/hmac-signing).
+Create a Secret in Guardrail and pass it as `hmacSecret`. The service signs each `addPayment`. Keep it server-side. See [HMAC signing](https://developer.branta.pro/setup/receive/hmac-signing).
 
 ```ts
 const service = new BrantaService({
