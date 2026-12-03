@@ -1,7 +1,8 @@
 import { describe, expect, test } from '@jest/globals';
 
 import { BrantaEnvironment } from '../../src/enums/brantaEnvironment.js';
-import { VerifyStatus } from '../../src/models/verifyResult.js';
+import { DestinationType } from '../../src/enums/destinationType.js';
+import { VerifyResult, VerifyStatus } from '../../src/models/verifyResult.js';
 import { BrantaService } from '../../src/services/brantaService.js';
 
 const apiKey = process.env.BRANTA_API_KEY;
@@ -118,3 +119,105 @@ describeLive('Staging', () => {
     expect(result.status).toBe(VerifyStatus.Unknown);
   }, 15000);
 });
+
+// Stablecoin examples from the docs. The Solana examples expire 2027-12-01 and the Tron examples
+// 2027-12-02, and need regenerating then. A match must bind exactly the token that was scanned.
+type StablecoinExample = readonly [name: string, uri: string, type: DestinationType];
+type NamedUri = readonly [name: string, uri: string];
+
+const boundTypes = (result: VerifyResult): string[] =>
+  result.status === VerifyStatus.Match ? result.matchedDestinations.map((destination) => destination.type ?? '') : [];
+
+const productionStablecoinMatches: StablecoinExample[] = [
+  ['Polygon USDC', 'ethereum:0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359@137/transfer?address=0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B&uint256=50000000&branta_id=wPgCMHPSn3EzQx%2FiqACRPU26PEcBpEJ2ciYRN3NZGLrWha%2FsCKQt7uRxn19ETJGuY6vI9XfgSfxtuXkC2h12RM71zVmhTw%3D%3D&branta_secret=6a4c565f-e8c5-4f93-9815-928916d31124', DestinationType.UsdcPolygon],
+  ['Solana USDC', 'solana:H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA?spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1&branta_id=QKTVUHUkTMdZchg7wfDeXvCJku6Z%2BKFJ4JFqsQL4Un4UNzhsZHoeFaCUuNPlVPFpNGzrIPkW%2FJ%2BGeWYAwhTzL7dF%2BaBE8huy&branta_secret=e374a8d9-7f55-4e43-b281-057df9a11c1a', DestinationType.UsdcSolana],
+  ['Solana USDT', 'solana:DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL?spl-token=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB&amount=1&branta_id=h%2B251iwiZcq5Nz3brjl72GVpZmPG%2B8BWPTM5gGRVamb3nl2%2B6vtNifJR92lxq7DuzRAPGkDTz0XF9EXHPpEGN%2B69RhybcJj2&branta_secret=a2b993f2-2c07-426d-9e32-8ca343b8382b', DestinationType.UsdtSolana],
+  ['Tron USDT', 'tron:TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV?token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&branta_id=fM8foOG94i%2BbBwS04LKo8S3RNXK%2FeHDQ6D5ynVumLn1Xg6%2FJF6h2Mv%2F4H7CKYG1w%2FkqPE7VCuRIG%2B3q35rg%3D&branta_secret=8a1e8a6c-8103-41ca-b70f-bcb241212bc1', DestinationType.UsdtTron],
+];
+const productionStablecoinTampered: NamedUri[] = [
+  ['Tampered Polygon USDC', 'ethereum:0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359@137/transfer?address=0x2222222222222222222222222222222222222222&uint256=50000000&branta_id=wPgCMHPSn3EzQx%2FiqACRPU26PEcBpEJ2ciYRN3NZGLrWha%2FsCKQt7uRxn19ETJGuY6vI9XfgSfxtuXkC2h12RM71zVmhTw%3D%3D&branta_secret=6a4c565f-e8c5-4f93-9815-928916d31124'],
+  ['Tampered Solana USDC', 'solana:DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL?spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1&branta_id=QKTVUHUkTMdZchg7wfDeXvCJku6Z%2BKFJ4JFqsQL4Un4UNzhsZHoeFaCUuNPlVPFpNGzrIPkW%2FJ%2BGeWYAwhTzL7dF%2BaBE8huy&branta_secret=e374a8d9-7f55-4e43-b281-057df9a11c1a'],
+  ['Tampered Solana USDT', 'solana:H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA?spl-token=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB&amount=1&branta_id=h%2B251iwiZcq5Nz3brjl72GVpZmPG%2B8BWPTM5gGRVamb3nl2%2B6vtNifJR92lxq7DuzRAPGkDTz0XF9EXHPpEGN%2B69RhybcJj2&branta_secret=a2b993f2-2c07-426d-9e32-8ca343b8382b'],
+  ['Tampered Tron USDT', 'tron:TD5gsCwxykWsLN9aPrq2TAfNjByuZKYp4E?token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&branta_id=fM8foOG94i%2BbBwS04LKo8S3RNXK%2FeHDQ6D5ynVumLn1Xg6%2FJF6h2Mv%2F4H7CKYG1w%2FkqPE7VCuRIG%2B3q35rg%3D&branta_secret=8a1e8a6c-8103-41ca-b70f-bcb241212bc1'],
+];
+const productionStablecoinUnknown: NamedUri[] = [
+  ['Bare 0x', '0x278297528c32eCa01295B0d2135984d3442ec963'],
+  ['Bare Solana address', 'H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA'],
+  ['Bare Tron address', 'TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV'],
+];
+
+const stagingStablecoinMatches: StablecoinExample[] = [
+  ['Polygon USDT', 'ethereum:0xc2132d05d31c914a87c6611c10748aeb04b58e8f@137/transfer?address=0x278297528c32eCa01295B0d2135984d3442ec963&uint256=50000000&branta_id=4WYE9J4TjNitdX7AL%2Fw7frpYdKGwSKHCS5zpFXl%2FlQGwpsQi4%2Fgv5MxgujPFzYMbIKqg2rtyYGpzJCllEA6Qudbi7lLkiA%3D%3D&branta_secret=c0fab1ee-1526-4efa-b991-9ee138a44cd2', DestinationType.UsdtPolygon],
+  ['Polygon USDC', 'ethereum:0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359@137/transfer?address=0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B&uint256=50000000&branta_id=8rnGGWZcg%2Fg3He1OK6yZ6OLOEyusldwIDaoPImRzWjoUGguyXKotuF8ZlGbCZN9TRqx3PdXjvHDdwffdVvIZxmZ00xJvxA%3D%3D&branta_secret=0515039f-2c31-4467-b62a-4e919079a44e', DestinationType.UsdcPolygon],
+  ['Ethereum USDT', 'ethereum:0xdAC17F958D2ee523a2206206994597C13D831ec7@1/transfer?address=0xBF5550253939187432Ef4dccE8089765d3DCb47f&uint256=1000000&branta_id=hEdYLfbK2EqIn7Sj3Z7o6MVOcwOtPmA9eup2Xt3b58MzqVmu5RnLKh1WcEn5086MgRznzA7vtdw04YpQo9%2BJPzDATs7MGQ%3D%3D&branta_secret=a8065c37-6728-487e-b94a-58990fa494f4', DestinationType.UsdtEthereum],
+  ['Ethereum USDC', 'ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48@1/transfer?address=0x1111111111111111111111111111111111111112&uint256=1000000&branta_id=kZfmySkTUMNBaltxtHmPwulVBnXTWhPTV%2ByvgbwciaikaJNobP%2BQSO5lnxnhWPp1QiULnzas%2Brh%2FYCZSMotBN2lmbPDI5A%3D%3D&branta_secret=3e8ba7a8-f7b2-4ec5-bd78-aced1e2ec747', DestinationType.UsdcEthereum],
+  ['BNB USDT', 'ethereum:0x55d398326f99059fF775485246999027B3197955@56/transfer?address=0x1111111111111111111111111111111111111113&uint256=1000000000000000000&branta_id=mkuZIr%2BgINAnuduVhc5cj5N3%2FlmqYKntp28Vl4MyEkmI%2F%2BgXFuJ3qCT4TJq4js2UkYVWQMCSa7%2Bc15%2BPqv13ncsqx9daEA%3D%3D&branta_secret=15a81c25-62dc-4dc9-8c45-4aa7965235a1', DestinationType.UsdtBsc],
+  ['BNB USDC', 'ethereum:0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d@56/transfer?address=0x1111111111111111111111111111111111111114&uint256=1000000000000000000&branta_id=lnOeOCF%2BtcA3WPbDLiKThwXQjGwKXRnKleDRo7vLEpRyvfeb%2BNvH9FIFXv2lppn39%2Bi%2For1aMtA%2F814DjFAg0sH2hARAzw%3D%3D&branta_secret=0edd3453-4249-4d54-aa06-5329b6d506c7', DestinationType.UsdcBsc],
+  ['Base USDT', 'ethereum:0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2@8453/transfer?address=0x1111111111111111111111111111111111111115&uint256=1000000&branta_id=vBvqB0uhBi6objCfmXR%2B4cvofi%2FSwC08%2BCANwZrDPFVKfTg24qBWk6xuBoPifgofkUkK8q3n3a3Djh9nb%2Bh%2B8%2FaC%2Bh%2FjVw%3D%3D&branta_secret=5f204ca2-8c06-47ee-b339-8df769ec4988', DestinationType.UsdtBase],
+  ['Base USDC', 'ethereum:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913@8453/transfer?address=0x1111111111111111111111111111111111111116&uint256=1000000&branta_id=4y98sndEJvATBQawsOIcank8PyVpdUhfk2X4Z7FTok6P%2BdsOZE7xY%2F%2FiIbmYFMnEwbLN%2BdcKcX0ipyFg3jKEQcb3zB%2F8XA%3D%3D&branta_secret=82af0fe5-14ce-400d-8a66-22c8bc9f2af8', DestinationType.UsdcBase],
+  ['Arbitrum USDT', 'ethereum:0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9@42161/transfer?address=0x1111111111111111111111111111111111111117&uint256=1000000&branta_id=mfFg02EOgLqYr8LHE%2FFUrNtHKsHbKG2qIx8flxggEoYZiYELfgMu67F2BdBsPi9HLQ6PtJPm%2FATA4GxOps2Fgby9jpe1Hg%3D%3D&branta_secret=53d713ad-f65e-4af1-b83c-b9f46500c0d5', DestinationType.UsdtArbitrum],
+  ['Arbitrum USDC', 'ethereum:0xaf88d065e77c8cC2239327C5EDb3A432268e5831@42161/transfer?address=0x1111111111111111111111111111111111111118&uint256=1000000&branta_id=SFlYfTXtcslM7BM07KJYow6YzeoijFMpQAsesIRDbphUzXsaHggmMximxaWhv178SssuaxhbDrqHk5KJAqKXqfwKegFpbQ%3D%3D&branta_secret=e7d829e9-18da-4831-aba7-678645e22c95', DestinationType.UsdcArbitrum],
+  ['Solana USDC', 'solana:H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA?spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1&branta_id=1hcPwW0XevzHtnYOhdFw0AHlAOAVq54M5XrasR5t1uMngeqvm9cX6LJ%2FOZMOAuj3mVQbJjByWAYk%2BpRj%2FGbL2oPUq1hBOaRx&branta_secret=18fc5035-d9ba-40b8-a488-91e57e30d6c8', DestinationType.UsdcSolana],
+  ['Solana USDT', 'solana:DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL?spl-token=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB&amount=1&branta_id=vk1kLGXiz5%2F%2BzcEW8m%2FFgYIwk3J8Sb33iip%2Bra2gAjMIubRpxO039LmRYVhxiTRsXOHFoWcNTNNEeKvAd4CHOPmF0Dxb9VOk&branta_secret=0dbbefdb-241a-465f-9292-9f6ff5373ca0', DestinationType.UsdtSolana],
+  ['Tron USDT', 'tron:TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV?token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&branta_id=wXFtIbtQ2Ld8ZMi4kJjdvju3HQboo%2FqvtYRHXobJPWtpb6XcqSftSezRaostYsNMvcv8U0Bw5MWMS4T9F1o%3D&branta_secret=d655f3dd-05d3-42b4-ae2f-51d550b86272', DestinationType.UsdtTron],
+];
+const stagingStablecoinTampered: NamedUri[] = [
+  ['Tampered Polygon USDT', 'ethereum:0xc2132d05d31c914a87c6611c10748aeb04b58e8f@137/transfer?address=0x2222222222222222222222222222222222222222&uint256=50000000&branta_id=4WYE9J4TjNitdX7AL%2Fw7frpYdKGwSKHCS5zpFXl%2FlQGwpsQi4%2Fgv5MxgujPFzYMbIKqg2rtyYGpzJCllEA6Qudbi7lLkiA%3D%3D&branta_secret=c0fab1ee-1526-4efa-b991-9ee138a44cd2'],
+  ['Tampered Ethereum USDT', 'ethereum:0xdAC17F958D2ee523a2206206994597C13D831ec7@1/transfer?address=0x2222222222222222222222222222222222222222&uint256=1000000&branta_id=hEdYLfbK2EqIn7Sj3Z7o6MVOcwOtPmA9eup2Xt3b58MzqVmu5RnLKh1WcEn5086MgRznzA7vtdw04YpQo9%2BJPzDATs7MGQ%3D%3D&branta_secret=a8065c37-6728-487e-b94a-58990fa494f4'],
+  ['Tampered BNB USDT', 'ethereum:0x55d398326f99059fF775485246999027B3197955@56/transfer?address=0x2222222222222222222222222222222222222222&uint256=1000000000000000000&branta_id=mkuZIr%2BgINAnuduVhc5cj5N3%2FlmqYKntp28Vl4MyEkmI%2F%2BgXFuJ3qCT4TJq4js2UkYVWQMCSa7%2Bc15%2BPqv13ncsqx9daEA%3D%3D&branta_secret=15a81c25-62dc-4dc9-8c45-4aa7965235a1'],
+  ['Tampered Base USDT', 'ethereum:0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2@8453/transfer?address=0x2222222222222222222222222222222222222222&uint256=1000000&branta_id=vBvqB0uhBi6objCfmXR%2B4cvofi%2FSwC08%2BCANwZrDPFVKfTg24qBWk6xuBoPifgofkUkK8q3n3a3Djh9nb%2Bh%2B8%2FaC%2Bh%2FjVw%3D%3D&branta_secret=5f204ca2-8c06-47ee-b339-8df769ec4988'],
+  ['Tampered Arbitrum USDT', 'ethereum:0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9@42161/transfer?address=0x2222222222222222222222222222222222222222&uint256=1000000&branta_id=mfFg02EOgLqYr8LHE%2FFUrNtHKsHbKG2qIx8flxggEoYZiYELfgMu67F2BdBsPi9HLQ6PtJPm%2FATA4GxOps2Fgby9jpe1Hg%3D%3D&branta_secret=53d713ad-f65e-4af1-b83c-b9f46500c0d5'],
+  ['Tampered Solana USDC', 'solana:DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL?spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1&branta_id=1hcPwW0XevzHtnYOhdFw0AHlAOAVq54M5XrasR5t1uMngeqvm9cX6LJ%2FOZMOAuj3mVQbJjByWAYk%2BpRj%2FGbL2oPUq1hBOaRx&branta_secret=18fc5035-d9ba-40b8-a488-91e57e30d6c8'],
+  ['Tampered Solana USDT', 'solana:H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA?spl-token=Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB&amount=1&branta_id=vk1kLGXiz5%2F%2BzcEW8m%2FFgYIwk3J8Sb33iip%2Bra2gAjMIubRpxO039LmRYVhxiTRsXOHFoWcNTNNEeKvAd4CHOPmF0Dxb9VOk&branta_secret=0dbbefdb-241a-465f-9292-9f6ff5373ca0'],
+  ['Tampered Tron USDT', 'tron:TD5gsCwxykWsLN9aPrq2TAfNjByuZKYp4E?token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&branta_id=wXFtIbtQ2Ld8ZMi4kJjdvju3HQboo%2FqvtYRHXobJPWtpb6XcqSftSezRaostYsNMvcv8U0Bw5MWMS4T9F1o%3D&branta_secret=d655f3dd-05d3-42b4-ae2f-51d550b86272'],
+];
+const stagingStablecoinUnknown: NamedUri[] = [
+  ['Bare 0x', '0x278297528c32eCa01295B0d2135984d3442ec963'],
+  ['Bare Solana address', 'H7yyW3Sf7DMRwpovc3DaAsJrkrZ7qxthwdxi45V1EgvA'],
+  ['Bare Tron address', 'TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV'],
+  ['Tron USDT without Branta', 'tron:TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV?token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'],
+  ['Tron without token', 'tron:TBXSw8fM4jpQkGc6zZjsVABFpVN7UvXPdV?branta_id=wXFtIbtQ2Ld8ZMi4kJjdvju3HQboo%2FqvtYRHXobJPWtpb6XcqSftSezRaostYsNMvcv8U0Bw5MWMS4T9F1o%3D&branta_secret=d655f3dd-05d3-42b4-ae2f-51d550b86272'],
+];
+
+const describeStablecoins = (
+  label: string,
+  environment: BrantaEnvironment,
+  matches: StablecoinExample[],
+  tampered: NamedUri[],
+  unknown: NamedUri[],
+) =>
+  describeLive(label, () => {
+    const service = makeService(environment);
+
+    test.each(matches)('%s returns a match bound to its own token', async (_name, uri, type) => {
+      const result = await service.verify(uri);
+      expect(result.status).toBe(VerifyStatus.Match);
+      expect(boundTypes(result)).toEqual([type]);
+    }, 15000);
+
+    test.each(tampered)('%s with a swapped recipient returns tampered', async (_name, uri) => {
+      const result = await service.verify(uri);
+      expect(result.status).toBe(VerifyStatus.Tampered);
+      expect(result.verifyUrl).not.toContain('#k-');
+    }, 15000);
+
+    test.each(unknown)('%s returns unknown', async (_name, uri) => {
+      const result = await service.verify(uri);
+      expect(result.status).toBe(VerifyStatus.Unknown);
+    }, 15000);
+  });
+
+describeStablecoins(
+  'Production stablecoins',
+  BrantaEnvironment.Production,
+  productionStablecoinMatches,
+  productionStablecoinTampered,
+  productionStablecoinUnknown,
+);
+describeStablecoins(
+  'Staging stablecoins',
+  BrantaEnvironment.Staging,
+  stagingStablecoinMatches,
+  stagingStablecoinTampered,
+  stagingStablecoinUnknown,
+);
