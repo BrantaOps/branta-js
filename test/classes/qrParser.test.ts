@@ -351,6 +351,33 @@ describe('QRParser', () => {
     }
   });
 
+  // The path is checked on the raw text, so a URL parser and a wallet cannot read different recipients.
+  test('qrParser_ton_doesNotBindUserinfoPortHostCaseOrDotSegments', () => {
+    const recipient = 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K';
+    const other = 'EQDtFpEwcFAEcRe5mLVh2N6C0y-_tur3BYOM93pEZPw390by';
+    const master = TON_TOKEN_RAILS[0]!.master;
+    const brantaParams = 'branta_id=abc&branta_secret=1234';
+    const forms = [
+      `ton://x@transfer/${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://${other}@transfer/${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://transfer@transfer/${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://transfer:80/${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://transfer:/${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://TRANSFER/${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://transfer/${other}/../${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://transfer/./${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://transfer/%45${recipient.slice(1)}?jetton=${master}&${brantaParams}`,
+    ];
+
+    for (const uri of forms) {
+      const result = new QRParser(uri);
+      expect(result.expectedSecretKeyTypes).toBeUndefined();
+      expect(result.onChainEncryptionText).toBeUndefined();
+      expect(result.destinationType).toBeUndefined();
+      expect(result.destinations[0]!.secretKey).toBeUndefined();
+    }
+  });
+
   test.each([
     ['tron', 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb'],
     ['ton', 'EQDtFpEwcFAEcRe5mLVh2N6C0y-_tur3BYOM93pEZPw390by'],

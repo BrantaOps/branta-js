@@ -116,16 +116,21 @@ const parseTron = (uri: URL): { type: DestinationType; address: string } | undef
 };
 
 const TON_ADDRESS = /^[A-Za-z0-9_-]{48}$/;
+const TON_TRANSFER_PREFIX = '//transfer/';
 
 /**
  * TON jetton transfer, `ton://transfer/<recipient>?jetton=<master>`. `jetton` selects one destination type,
  * and a missing or unlisted master is not bound. A missing `jetton` is a native Toncoin transfer, which is not bound.
  * The recipient is a 48-character base64url path, case-sensitive and matched as the exact string.
+ * The shape is checked on the raw text, not on `URL` parts. `URL` reads userinfo, a port, and `..` segments
+ * that a wallet may read differently, so anything but exactly `//transfer/<recipient>` is not bound.
  */
-const parseTon = (uri: URL): { type: DestinationType; address: string } | undefined => {
-  // `transfer` is the host and the recipient is the whole path. Any other shape is not the documented one.
-  if (uri.hostname !== 'transfer') return undefined;
-  const address = uri.pathname.replace(/^\//, '');
+const parseTon = (text: string, uri: URL): { type: DestinationType; address: string } | undefined => {
+  const afterScheme = text.slice(text.indexOf(':') + 1);
+  if (!afterScheme.startsWith(TON_TRANSFER_PREFIX)) return undefined;
+  const rest = afterScheme.slice(TON_TRANSFER_PREFIX.length);
+  const cut = rest.search(/[?#]/);
+  const address = cut === -1 ? rest : rest.slice(0, cut);
   if (!TON_ADDRESS.test(address)) return undefined;
   const master = parseQueryString(uri.search).get('jetton');
   if (master === undefined) return undefined;
@@ -182,13 +187,10 @@ export class QRParser {
 
     const scheme = uri.protocol.replace(/:$/, '').toLowerCase();
     if (scheme === 'ethereum' || scheme === 'solana' || scheme === 'tron' || scheme === 'ton') {
-      const parseTransfer = {
-        ethereum: parseEip681,
-        solana: parseSolanaPay,
-        tron: parseTron,
-        ton: parseTon,
-      }[scheme];
-      const transfer = parseTransfer(uri);
+      const transfer =
+        scheme === 'ton'
+          ? parseTon(text, uri)
+          : { ethereum: parseEip681, solana: parseSolanaPay, tron: parseTron }[scheme](uri);
       if (transfer !== undefined) {
         this.destinations.push({ value: transfer.address, type: transfer.type, secretKey: true });
         this.expectedSecretKeyTypes = [transfer.type];
