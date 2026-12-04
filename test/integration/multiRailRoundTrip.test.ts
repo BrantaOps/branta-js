@@ -37,6 +37,8 @@ type SecretKeyRail = {
   solana?: { mint: string };
   /** Set for `tron:` rails. Base58 is case-sensitive. */
   tron?: { contract: string };
+  /** Set for `ton://transfer` rails. Base64url is case-sensitive. */
+  ton?: { master: string };
 };
 
 type DerivedKeyRail = {
@@ -154,6 +156,13 @@ const secretKeyRails: SecretKeyRail[] = [
     swapped: 'TD5gsCwxykWsLN9aPrq2TAfNjByuZKYp4E',
     tron: { contract: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t' },
   },
+  {
+    kind: 'secret',
+    type: DestinationType.UsdtTon,
+    address: 'EQDtFpEwcFAEcRe5mLVh2N6C0y-_tur3BYOM93pEZPw390by',
+    swapped: 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K',
+    ton: { master: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs' },
+  },
 ];
 
 const derivedKeyRails: DerivedKeyRail[] = [
@@ -175,7 +184,7 @@ const derivedKeyRails: DerivedKeyRail[] = [
 ];
 
 const secretKeyUri = (
-  rail: Pick<SecretKeyRail, 'eip681' | 'solana' | 'tron'>,
+  rail: Pick<SecretKeyRail, 'eip681' | 'solana' | 'tron' | 'ton'>,
   recipient: string,
   encrypted: string,
   secret: string,
@@ -189,6 +198,9 @@ const secretKeyUri = (
   if (rail.tron !== undefined) {
     return `tron:${recipient}?token=${rail.tron.contract}&branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
   }
+  if (rail.ton !== undefined) {
+    return `ton://transfer/${recipient}?jetton=${rail.ton.master}&branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
+  }
   return `bitcoin:${recipient}?branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
 };
 
@@ -201,6 +213,9 @@ const uriWithoutBranta = (rail: SecretKeyRail) => {
   }
   if (rail.tron !== undefined) {
     return `tron:${rail.address}?token=${rail.tron.contract}`;
+  }
+  if (rail.ton !== undefined) {
+    return `ton://transfer/${rail.address}?jetton=${rail.ton.master}`;
   }
   return `bitcoin:${rail.address}`;
 };
@@ -253,25 +268,6 @@ describeLiveWrite('Staging multi-rail SDK round-trips', () => {
 
       const noBranta = await service.verify(uriWithoutBranta(rail));
       expect(noBranta.status).toBe(VerifyStatus.Unknown);
-    },
-    45000,
-  );
-
-  test.each([
-    { type: DestinationType.UsdtTon, address: 'EQDtFpEwcFAEcRe5mLVh2N6C0y-_tur3BYOM93pEZPw390by', scheme: 'ton' },
-  ])(
-    'post-only $type: addPayment encrypts and $scheme does not verify',
-    async (rail) => {
-      const payment = service.createPaymentBuilder().addDestination(rail.address, rail.type).setTtl(180).build();
-      const { secret, payment: created } = await service.addPayment(payment);
-      const encrypted = created.destinations[0]!.value;
-
-      expect(created.destinations[0]!.type).toBe(rail.type);
-      expect(encrypted).not.toBe(rail.address);
-
-      const uri = `${rail.scheme}:${rail.address}?branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
-      const result = await service.verify(uri);
-      expect(result.status).toBe(VerifyStatus.Unknown);
     },
     45000,
   );

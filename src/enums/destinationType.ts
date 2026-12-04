@@ -82,15 +82,27 @@ export const tronTokenType = (contract: string): DestinationType | undefined =>
 export const isTronType = (type: DestinationType): boolean => TRON_TOKEN_RAILS.some((rail) => rail.type === type);
 
 /**
- * Address rails `addPayment` encrypts with one UUID.
- * TON stays here so POST still works. It has no verify URI.
+ * TON `ton://transfer/<recipient>?jetton=<master>` rails.
+ * The jetton master selects one destination type. Masters are base64url, so they are case-sensitive.
  */
+export const TON_TOKEN_RAILS: readonly {
+  master: string;
+  type: DestinationType;
+}[] = [{ master: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs', type: DestinationType.UsdtTon }];
+
+export const tonTokenType = (master: string): DestinationType | undefined =>
+  TON_TOKEN_RAILS.find((rail) => rail.master === master)?.type;
+
+/** TON addresses are case-sensitive base64url, and one wallet has several string forms. */
+export const isTonType = (type: DestinationType): boolean => TON_TOKEN_RAILS.some((rail) => rail.type === type);
+
+/** Address rails `addPayment` encrypts with one UUID. */
 const UUID_SECRET_DESTINATION_TYPES: ReadonlySet<DestinationType> = new Set([
   DestinationType.BitcoinAddress,
   ...EVM_TOKEN_RAILS.map((rail) => rail.type),
   ...SOLANA_TOKEN_RAILS.map((rail) => rail.type),
   ...TRON_TOKEN_RAILS.map((rail) => rail.type),
-  DestinationType.UsdtTon,
+  ...TON_TOKEN_RAILS.map((rail) => rail.type),
 ]);
 
 export const isSecretKeyAddressType = (type: DestinationType): boolean =>
