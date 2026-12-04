@@ -1,6 +1,12 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { DestinationType, EVM_TOKEN_RAILS, SOLANA_TOKEN_RAILS, TRON_TOKEN_RAILS } from '../../src/enums/destinationType.js';
+import {
+  DestinationType,
+  EVM_TOKEN_RAILS,
+  SOLANA_TOKEN_RAILS,
+  TON_TOKEN_RAILS,
+  TRON_TOKEN_RAILS,
+} from '../../src/enums/destinationType.js';
 import { QRParser } from '../../src/classes/qrParser.js';
 
 describe('QRParser', () => {
@@ -277,6 +283,72 @@ describe('QRParser', () => {
     );
     expect(legacy.expectedSecretKeyTypes).toBeUndefined();
     expect(legacy.onChainEncryptionText).toBeUndefined();
+  });
+
+  test.each(TON_TOKEN_RAILS)('qrParser_ton_$type_bindsRecipientAndOneType', (rail) => {
+    const recipient = 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K';
+    const result = new QRParser(
+      `ton://transfer/${recipient}?jetton=${rail.master}&amount=5000&text=hello&branta_id=abc%2Bdef%3D&branta_secret=sec`,
+    );
+
+    expect(result.destination).toBe(recipient);
+    expect(result.destinationType).toBe(rail.type);
+    expect(result.destinations).toHaveLength(1);
+    expect(result.destinations[0]!.secretKey).toBe(true);
+    expect(result.expectedSecretKeyTypes).toEqual([rail.type]);
+    expect(result.onChainEncryptionText).toBe('abc+def=');
+    expect(result.onChainEncryptionSecret).toBe('sec');
+  });
+
+  test('qrParser_ton_keepsRecipientCase_andFirstRepeatedKeyWins', () => {
+    const recipient = 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K';
+    const master = TON_TOKEN_RAILS[0]!.master;
+    const result = new QRParser(
+      `TON://transfer/${recipient}?JETTON=${master}&jetton=${recipient}&branta_id=id&branta_secret=sec#jetton=${recipient}`,
+    );
+
+    expect(result.destination).toBe(recipient);
+    expect(result.destinationType).toBe(TON_TOKEN_RAILS[0]!.type);
+  });
+
+  test('qrParser_ton_ignoresTextBinAndExp', () => {
+    const recipient = 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K';
+    const master = TON_TOKEN_RAILS[0]!.master;
+    const result = new QRParser(
+      `ton://transfer/${recipient}?jetton=${master}&amount=1&text=x&bin=te6cc&exp=1900000000&branta_id=id&branta_secret=sec`,
+    );
+
+    expect(result.destination).toBe(recipient);
+    expect(result.destinationType).toBe(TON_TOKEN_RAILS[0]!.type);
+  });
+
+  test('qrParser_ton_doesNotBindIncompleteForms', () => {
+    const recipient = 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K';
+    const master = TON_TOKEN_RAILS[0]!.master;
+    const brantaParams = 'branta_id=abc&branta_secret=1234';
+    const forms = [
+      `ton://transfer/${recipient}?amount=5000&${brantaParams}`,
+      `ton://transfer/${recipient}?jetton=${recipient}&${brantaParams}`,
+      `ton://transfer/${recipient}?jetton=${master.toLowerCase()}&${brantaParams}`,
+      `ton://transfer/${recipient.slice(1)}?jetton=${master}&${brantaParams}`,
+      `ton://transfer/${recipient}A?jetton=${master}&${brantaParams}`,
+      `ton://transfer/0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8?jetton=${master}&${brantaParams}`,
+      `ton://transfer/?jetton=${master}&${brantaParams}`,
+      `ton://transfer/${recipient}/?jetton=${master}&${brantaParams}`,
+      `ton://transfer//${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://send/${recipient}?jetton=${master}&${brantaParams}`,
+      `ton:${recipient}?jetton=${master}&${brantaParams}`,
+      `ton:transfer/${recipient}?jetton=${master}&${brantaParams}`,
+      `ton://${recipient}?jetton=${master}&${brantaParams}`,
+    ];
+
+    for (const uri of forms) {
+      const result = new QRParser(uri);
+      expect(result.expectedSecretKeyTypes).toBeUndefined();
+      expect(result.onChainEncryptionText).toBeUndefined();
+      expect(result.destinationType).toBeUndefined();
+      expect(result.destinations[0]!.secretKey).toBeUndefined();
+    }
   });
 
   test.each([

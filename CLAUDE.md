@@ -4,7 +4,7 @@ TypeScript/ESM SDK published as `@branta-ops/branta`. Consumers (wallets, platfo
 
 ## Behavior contract
 
-What `verify` returns and how ERC-681, Solana Pay, and `tron:` URIs are parsed: [Status rules](https://developer.branta.pro/setup/send/status-rules). Which rails encrypt with what key: [Encryption](https://developer.branta.pro/setup/receive/encryption). Send handling is on [Send](https://developer.branta.pro/setup/send), and the type list on [Destination types](https://developer.branta.pro/destination-types). Do not restate them here. Change the docs first, then the SDK.
+What `verify` returns and how ERC-681, Solana Pay, `tron:`, and `ton://transfer` URIs are parsed: [Status rules](https://developer.branta.pro/setup/send/status-rules). Which rails encrypt with what key: [Encryption](https://developer.branta.pro/setup/receive/encryption). Send handling is on [Send](https://developer.branta.pro/setup/send), and the type list on [Destination types](https://developer.branta.pro/destination-types). Do not restate them here. Change the docs first, then the SDK.
 
 Invariants that break silently. Check them before you change `verify` or `addPayment`:
 
@@ -22,7 +22,7 @@ Invariants that break silently. Check them before you change `verify` or `addPay
 - A caller `AbortSignal` cancel is not `incomplete`. A 30s HTTP timeout is.
 - `Destination.id` is sent as `zk_id`. `zk: true` is always sent.
 - `verify` parses first. Multi-value payloads (`branta_id` / `branta_secret`, `lightning=`, `ark=`, `sp=`) go through `QRParser` whether they came from a scan or a paste.
-- `DestinationType` is only what `addPayment` accepts. It also includes `usdt_ton`. It can be posted but no URI verifies it, and it is not on the public Destination types page. There is no `usdc_ton`.
+- `DestinationType` is only what `addPayment` accepts. There is no `usdc_ton`. It waits on a named TON USDC jetton master.
 - `setBrand` is the builder method and `brand` is the wire field. `setChildPlatform` and `Payment.childPlatform` stay only as deprecated aliases: `setChildPlatform` delegates to `setBrand`, and an effective brand is `brand` ?? `childPlatform`. Never send `child_platform`. Parsing accepts either (`brand` wins) and mirrors the value into `childPlatform`.
 - Do not reintroduce `BrantaClientOptions`, `defaultApiKey`, `BrantaServerBaseUrl`, `QRParseException`, `Destination.zkId`, `Payment.btcPayServerPluginVersion`, or a two-argument `BrantaService` constructor.
 

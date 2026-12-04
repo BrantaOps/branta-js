@@ -4,9 +4,12 @@ import {
   evmTokenType,
   isSecretKeyAddressType,
   isSolanaType,
+  isTonType,
   isTronType,
   SOLANA_TOKEN_RAILS,
   solanaTokenType,
+  TON_TOKEN_RAILS,
+  tonTokenType,
   TRON_TOKEN_RAILS,
   tronTokenType,
 } from '../../src/enums/destinationType.js';
@@ -51,6 +54,16 @@ describe('destinationType', () => {
     expect(isTronType(DestinationType.UsdtTon)).toBe(false);
   });
 
+  test('tonTokenType_selectsOneRailFromJettonMaster', () => {
+    expect(TON_TOKEN_RAILS).toHaveLength(1);
+    expect(tonTokenType('EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs')).toBe(DestinationType.UsdtTon);
+    expect(tonTokenType('eqcxe6mutqjkfngfaroTkot1lzbdiix1kcixrv7nw2id_sds')).toBeUndefined();
+    expect(tonTokenType('')).toBeUndefined();
+    expect(isTonType(DestinationType.UsdtTon)).toBe(true);
+    expect(isTonType(DestinationType.UsdtTron)).toBe(false);
+    expect(isTonType(DestinationType.UsdtSolana)).toBe(false);
+  });
+
   test('isSecretKeyAddressType_includesBitcoinEvmAndPostOnlyStables', () => {
     expect(isSecretKeyAddressType(DestinationType.BitcoinAddress)).toBe(true);
     for (const rail of EVM_TOKEN_RAILS) {
@@ -59,8 +72,8 @@ describe('destinationType', () => {
     for (const rail of SOLANA_TOKEN_RAILS) {
       expect(isSecretKeyAddressType(rail.type)).toBe(true);
     }
-    for (const type of [DestinationType.UsdtTron, DestinationType.UsdtTon]) {
-      expect(isSecretKeyAddressType(type)).toBe(true);
+    for (const rail of [...TRON_TOKEN_RAILS, ...TON_TOKEN_RAILS]) {
+      expect(isSecretKeyAddressType(rail.type)).toBe(true);
     }
     expect(isSecretKeyAddressType(DestinationType.Bolt11)).toBe(false);
     expect(isSecretKeyAddressType(DestinationType.ArkAddress)).toBe(false);

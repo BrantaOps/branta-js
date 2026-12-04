@@ -1,9 +1,9 @@
-import { DestinationType, evmTokenType, solanaTokenType, tronTokenType } from '../enums/destinationType.js';
+import { DestinationType, evmTokenType, solanaTokenType, tonTokenType, tronTokenType } from '../enums/destinationType.js';
 import { getDerivedKeyType, isArk, isBolt11, isSilentPayment } from '../extensions/brantaExtensions.js';
 
 export interface QrDestination {
   value: string;
-  /** Rail this value belongs to. Set for bitcoin, ERC-681, Solana Pay, and `tron:`. */
+  /** Rail this value belongs to. Set for bitcoin, ERC-681, Solana Pay, `tron:`, and `ton://transfer`. */
   type?: DestinationType;
   /** Visible address that participates in the secret-key swap check. */
   secretKey?: boolean;
@@ -115,6 +115,25 @@ const parseTron = (uri: URL): { type: DestinationType; address: string } | undef
   return { type, address };
 };
 
+const TON_ADDRESS = /^[A-Za-z0-9_-]{48}$/;
+
+/**
+ * TON jetton transfer, `ton://transfer/<recipient>?jetton=<master>`. `jetton` selects one destination type,
+ * and a missing or unlisted master is not bound. A missing `jetton` is a native Toncoin transfer, which is not bound.
+ * The recipient is a 48-character base64url path, case-sensitive and matched as the exact string.
+ */
+const parseTon = (uri: URL): { type: DestinationType; address: string } | undefined => {
+  // `transfer` is the host and the recipient is the whole path. Any other shape is not the documented one.
+  if (uri.hostname !== 'transfer') return undefined;
+  const address = uri.pathname.replace(/^\//, '');
+  if (!TON_ADDRESS.test(address)) return undefined;
+  const master = parseQueryString(uri.search).get('jetton');
+  if (master === undefined) return undefined;
+  const type = tonTokenType(master);
+  if (type === undefined) return undefined;
+  return { type, address };
+};
+
 const parseQueryString = (query: string): Map<string, string> => {
   const result = new Map<string, string>();
   const trimmed = query.replace(/^\?/, '');
@@ -145,6 +164,7 @@ export class QRParser {
    * ERC-681 sets one type from the chain id and token contract.
    * Solana Pay sets one type from the `spl-token` mint.
    * `tron:` sets one type from the `token` contract.
+   * `ton://transfer` sets one type from the `jetton` master.
    * Bitcoin sets `bitcoin_address`.
    */
   expectedSecretKeyTypes?: readonly DestinationType[];
@@ -161,9 +181,14 @@ export class QRParser {
     }
 
     const scheme = uri.protocol.replace(/:$/, '').toLowerCase();
-    if (scheme === 'ethereum' || scheme === 'solana' || scheme === 'tron') {
-      const transfer =
-        scheme === 'ethereum' ? parseEip681(uri) : scheme === 'solana' ? parseSolanaPay(uri) : parseTron(uri);
+    if (scheme === 'ethereum' || scheme === 'solana' || scheme === 'tron' || scheme === 'ton') {
+      const parseTransfer = {
+        ethereum: parseEip681,
+        solana: parseSolanaPay,
+        tron: parseTron,
+        ton: parseTon,
+      }[scheme];
+      const transfer = parseTransfer(uri);
       if (transfer !== undefined) {
         this.destinations.push({ value: transfer.address, type: transfer.type, secretKey: true });
         this.expectedSecretKeyTypes = [transfer.type];

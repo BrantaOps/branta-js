@@ -100,6 +100,12 @@ const brantaUsdtTronLookup = (address = UsdtTronAddress, secret = Secret) =>
 
 const UsdtTonAddress = 'EQDtFpEwcFAEcRe5mLVh2N6C0y-_tur3BYOM93pEZPw390by';
 const EncryptedUsdtTonAddress = 'encrypted-usdt-ton-address';
+const TonUsdtMaster = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+const SwappedTonAddress = 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K';
+const tonUri = (address: string, master: string | undefined, brantaId: string, secret: string, extra = '') =>
+  `ton://transfer/${address}?${master === undefined ? '' : `jetton=${master}&`}${extra}branta_id=${encodeURIComponent(brantaId)}&branta_secret=${encodeURIComponent(secret)}`;
+const brantaUsdtTonLookup = (address = UsdtTonAddress, secret = Secret) =>
+  tonUri(address, TonUsdtMaster, EncryptedUsdtTonAddress, secret);
 
 const UsdtSolanaAddress = 'DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL';
 const SolanaUsdtMint = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
@@ -187,6 +193,7 @@ const makeAesMock = (Bolt11Hash: string, ArkHash: string): AesMock => {
     if (encryptedValue === EncryptedUsdcArbitrumAddress && secret === Secret) return UsdcArbitrumAddress;
     if (encryptedValue === EncryptedUsdtArbitrumAddress && secret === Secret) return UsdtArbitrumAddress;
     if (encryptedValue === EncryptedUsdtTronAddress && secret === Secret) return UsdtTronAddress;
+    if (encryptedValue === EncryptedUsdtTonAddress && secret === Secret) return UsdtTonAddress;
     if (encryptedValue === EncryptedUsdtSolanaAddress && secret === Secret) return UsdtSolanaAddress;
     if (encryptedValue === EncryptedUsdcSolanaAddress && secret === Secret) return UsdcSolanaAddress;
     if (encryptedValue === EncryptedBolt11 && secret === Bolt11Hash) return Bolt11Invoice;
@@ -276,6 +283,9 @@ const encryptedUsdtArbitrumPayment = (): Payment =>
 
 const encryptedUsdtTronPayment = (): Payment =>
   new PaymentBuilder().addDestination(EncryptedUsdtTronAddress, DestinationType.UsdtTron).build();
+
+const encryptedUsdtTonPayment = (): Payment =>
+  new PaymentBuilder().addDestination(EncryptedUsdtTonAddress, DestinationType.UsdtTon).build();
 
 const encryptedUsdtSolanaPayment = (): Payment =>
   new PaymentBuilder().addDestination(EncryptedUsdtSolanaAddress, DestinationType.UsdtSolana).build();
@@ -814,6 +824,81 @@ describe('BrantaService', () => {
 
     test('verify_tronUri_withoutBrantaParams_returnsUnknownWithoutGet', async () => {
       expectUnknown(await service.verify(`tron:${UsdtTronAddress}?token=${TronUsdtContract}&amount=1`));
+      expect(clientMock.getPayments).not.toHaveBeenCalled();
+    });
+
+    test('verify_tonUri_returnsMatch', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTonAddress ? [encryptedUsdtTonPayment()] : [],
+      );
+
+      const { matchedDestinations } = expectMatch(await service.verify(brantaUsdtTonLookup()));
+      expect(matchedDestinations).toEqual([
+        expect.objectContaining({ value: UsdtTonAddress, type: DestinationType.UsdtTon, isEncrypted: false }),
+      ]);
+    });
+
+    test.each(['', '&amount=1', '&amount=999999', '&text=hello', '&exp=1900000000'])(
+      'verify_tonUri_amountAndTextAreNotBound_%s',
+      async (extra) => {
+        clientMock.getPayments.mockImplementation(async (id: string) =>
+          id === EncryptedUsdtTonAddress ? [encryptedUsdtTonPayment()] : [],
+        );
+
+        const uri = `${brantaUsdtTonLookup()}${extra}`;
+        expectMatch(await service.verify(uri));
+      },
+    );
+
+    test('verify_tonUri_swappedRecipient_isTampered', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTonAddress ? [encryptedUsdtTonPayment()] : [],
+      );
+
+      expectTampered(await service.verify(brantaUsdtTonLookup(SwappedTonAddress)));
+    });
+
+    test('verify_tonUri_recipientDifferingOnlyByCase_isTampered', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTonAddress ? [encryptedUsdtTonPayment()] : [],
+      );
+
+      expectTampered(await service.verify(brantaUsdtTonLookup(UsdtTonAddress.replace('Q', 'q'))));
+    });
+
+    test('verify_tonUri_otherFormOfTheSameWallet_isTampered', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTonAddress ? [encryptedUsdtTonPayment()] : [],
+      );
+
+      // Same 46 trailing characters, non-bounceable prefix. The scan binds the exact string.
+      expectTampered(await service.verify(brantaUsdtTonLookup(`UQ${UsdtTonAddress.slice(2)}`)));
+    });
+
+    test('verify_tonUri_schemeAndKeysAreCaseInsensitive', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedUsdtTonAddress ? [encryptedUsdtTonPayment()] : [],
+      );
+
+      const uri = `TON://transfer/${UsdtTonAddress}?JETTON=${TonUsdtMaster}&Branta_Id=${encodeURIComponent(EncryptedUsdtTonAddress)}&BRANTA_SECRET=${Secret}`;
+      expectMatch(await service.verify(uri));
+    });
+
+    test.each([
+      ['no jetton (native Toncoin)', tonUri(UsdtTonAddress, undefined, EncryptedUsdtTonAddress, Secret)],
+      ['unlisted master', tonUri(UsdtTonAddress, UsdtTonAddress, EncryptedUsdtTonAddress, Secret)],
+      ['lowercased master', tonUri(UsdtTonAddress, TonUsdtMaster.toLowerCase(), EncryptedUsdtTonAddress, Secret)],
+      ['recipient is not a TON address', tonUri('not-a-ton-address', TonUsdtMaster, EncryptedUsdtTonAddress, Secret)],
+      ['recipient is a Tron address', tonUri(UsdtTronAddress, TonUsdtMaster, EncryptedUsdtTonAddress, Secret)],
+      ['slash before the recipient', tonUri(`/${UsdtTonAddress}`, TonUsdtMaster, EncryptedUsdtTonAddress, Secret)],
+      ['no transfer host', `ton:${UsdtTonAddress}?jetton=${TonUsdtMaster}&branta_id=abc&branta_secret=${Secret}`],
+    ])('verify_tonUri_%s_returnsUnknownWithoutGet', async (_name, uri) => {
+      expectUnknown(await service.verify(uri));
+      expect(clientMock.getPayments).not.toHaveBeenCalled();
+    });
+
+    test('verify_tonUri_withoutBrantaParams_returnsUnknownWithoutGet', async () => {
+      expectUnknown(await service.verify(`ton://transfer/${UsdtTonAddress}?jetton=${TonUsdtMaster}&amount=1`));
       expect(clientMock.getPayments).not.toHaveBeenCalled();
     });
 
