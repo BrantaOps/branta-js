@@ -17,6 +17,7 @@ export const DestinationType = {
   UsdcBase: 'usdc_base',
   UsdtArbitrum: 'usdt_arbitrum',
   UsdcArbitrum: 'usdc_arbitrum',
+  EthEthereum: 'eth_ethereum',
 } as const;
 
 export type DestinationType = (typeof DestinationType)[keyof typeof DestinationType];
@@ -96,6 +97,12 @@ export const tonTokenType = (master: string): DestinationType | undefined =>
 /** TON addresses are case-sensitive base64url, and one wallet has several string forms. */
 export const isTonType = (type: DestinationType): boolean => TON_TOKEN_RAILS.some((rail) => rail.type === type);
 
+/**
+ * Native ETH on Ethereum mainnet, `ethereum:<recipient>@1`. There is no token contract, so the chain id alone
+ * selects the type. Addresses are `0x` hex, so lookup is case-insensitive.
+ */
+export const NATIVE_ETH_CHAIN_ID = 1;
+
 /** Address rails `addPayment` encrypts with one UUID. */
 const UUID_SECRET_DESTINATION_TYPES: ReadonlySet<DestinationType> = new Set([
   DestinationType.BitcoinAddress,
@@ -103,6 +110,7 @@ const UUID_SECRET_DESTINATION_TYPES: ReadonlySet<DestinationType> = new Set([
   ...SOLANA_TOKEN_RAILS.map((rail) => rail.type),
   ...TRON_TOKEN_RAILS.map((rail) => rail.type),
   ...TON_TOKEN_RAILS.map((rail) => rail.type),
+  DestinationType.EthEthereum,
 ]);
 
 export const isSecretKeyAddressType = (type: DestinationType): boolean =>

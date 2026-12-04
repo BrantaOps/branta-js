@@ -1,4 +1,11 @@
-import { DestinationType, evmTokenType, solanaTokenType, tonTokenType, tronTokenType } from '../enums/destinationType.js';
+import {
+  DestinationType,
+  NATIVE_ETH_CHAIN_ID,
+  evmTokenType,
+  solanaTokenType,
+  tonTokenType,
+  tronTokenType,
+} from '../enums/destinationType.js';
 import { getDerivedKeyType, isArk, isBolt11, isSilentPayment } from '../extensions/brantaExtensions.js';
 
 export interface QrDestination {
@@ -79,6 +86,40 @@ const parseEip681 = (uri: URL): { type: DestinationType; address: string } | und
   const address = parseQueryString(uri.search).get('address');
   if (address === undefined || !EVM_ADDRESS.test(address)) return undefined;
   return { type, address };
+};
+
+const NATIVE_ETH_PATH = new RegExp(`^(0x[0-9a-fA-F]{40})@${NATIVE_ETH_CHAIN_ID}$`);
+
+/** True when a raw query has `key`, in any letter case, with any value, even empty or malformed. */
+const hasQueryKey = (search: string, key: string): boolean =>
+  search
+    .replace(/^\?/, '')
+    .split('&')
+    .some((part) => {
+      const rawKey = part.split('=', 1)[0]!;
+      let decoded = rawKey;
+      try {
+        decoded = decodeURIComponent(rawKey);
+      } catch {
+        // A key that does not decode is compared as written.
+      }
+      return decoded.toLowerCase() === key;
+    });
+
+/**
+ * Native ETH, `ethereum:<recipient>@1`. The chain id is part of the type, and there is no contract or function.
+ * The shape is checked on the raw text, not on `URL` parts: the path must be exactly `<0x address>@1`, so a function
+ * (`/transfer`), a leading slash, `;` parameters, an ENS name, and any other chain are not bound.
+ * An `address` query key is not bound either. The recipient is the path, and a wallet might read that key as the recipient.
+ */
+const parseNativeEth = (text: string, uri: URL): { type: DestinationType; address: string } | undefined => {
+  const afterScheme = text.slice(text.indexOf(':') + 1);
+  const cut = afterScheme.search(/[?#]/);
+  const path = cut === -1 ? afterScheme : afterScheme.slice(0, cut);
+  const match = NATIVE_ETH_PATH.exec(path);
+  if (match === null) return undefined;
+  if (hasQueryKey(uri.search, 'address')) return undefined;
+  return { type: DestinationType.EthEthereum, address: match[1]! };
 };
 
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -190,7 +231,9 @@ export class QRParser {
       const transfer =
         scheme === 'ton'
           ? parseTon(text, uri)
-          : { ethereum: parseEip681, solana: parseSolanaPay, tron: parseTron }[scheme](uri);
+          : scheme === 'ethereum'
+            ? (parseNativeEth(text, uri) ?? parseEip681(uri))
+            : { solana: parseSolanaPay, tron: parseTron }[scheme](uri);
       if (transfer !== undefined) {
         this.destinations.push({ value: transfer.address, type: transfer.type, secretKey: true });
         this.expectedSecretKeyTypes = [transfer.type];

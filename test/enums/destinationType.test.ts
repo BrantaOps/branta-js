@@ -3,6 +3,7 @@ import {
   EVM_TOKEN_RAILS,
   evmTokenType,
   isSecretKeyAddressType,
+  NATIVE_ETH_CHAIN_ID,
   isSolanaType,
   isTonType,
   isTronType,
@@ -52,6 +53,16 @@ describe('destinationType', () => {
     expect(isTronType(DestinationType.UsdtTron)).toBe(true);
     expect(isTronType(DestinationType.UsdtSolana)).toBe(false);
     expect(isTronType(DestinationType.UsdtTon)).toBe(false);
+  });
+
+  test('ethEthereum_isNativeAndNotATokenRail', () => {
+    expect(DestinationType.EthEthereum).toBe('eth_ethereum');
+    expect(NATIVE_ETH_CHAIN_ID).toBe(1);
+    expect(isSecretKeyAddressType(DestinationType.EthEthereum)).toBe(true);
+    for (const rail of EVM_TOKEN_RAILS) expect(rail.type).not.toBe(DestinationType.EthEthereum);
+    expect(isSolanaType(DestinationType.EthEthereum)).toBe(false);
+    expect(isTronType(DestinationType.EthEthereum)).toBe(false);
+    expect(isTonType(DestinationType.EthEthereum)).toBe(false);
   });
 
   test('tonTokenType_selectsOneRailFromJettonMaster', () => {

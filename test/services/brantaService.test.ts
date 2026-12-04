@@ -107,6 +107,14 @@ const tonUri = (address: string, master: string | undefined, brantaId: string, s
 const brantaUsdtTonLookup = (address = UsdtTonAddress, secret = Secret) =>
   tonUri(address, TonUsdtMaster, EncryptedUsdtTonAddress, secret);
 
+const EthAddress = '0x278297528c32eCa01295B0d2135984d3442ec963';
+const EncryptedEthAddress = 'encrypted-eth-address';
+const SwappedEthAddress = '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B';
+const ethUri = (address: string, brantaId: string, secret: string, extra = '', chain = '@1') =>
+  `ethereum:${address}${chain}?${extra}branta_id=${encodeURIComponent(brantaId)}&branta_secret=${encodeURIComponent(secret)}`;
+const brantaEthLookup = (address = EthAddress, secret = Secret) =>
+  ethUri(address, EncryptedEthAddress, secret, 'value=1000000000000000000&');
+
 const UsdtSolanaAddress = 'DcMXDhhFJnoutz8oisA9XKUZRAarDVDqtpGjAcjxcQYL';
 const SolanaUsdtMint = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
 const SolanaUsdcMint = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
@@ -172,6 +180,7 @@ const makeAesMock = (Bolt11Hash: string, ArkHash: string): AesMock => {
     if (value === UsdtArbitrumAddress && secret === Secret) return EncryptedUsdtArbitrumAddress;
     if (value === UsdtTronAddress && secret === Secret) return EncryptedUsdtTronAddress;
     if (value === UsdtTonAddress && secret === Secret) return EncryptedUsdtTonAddress;
+    if (value === EthAddress && secret === Secret) return EncryptedEthAddress;
     if (value === UsdtSolanaAddress && secret === Secret) return EncryptedUsdtSolanaAddress;
     if (value === UsdcSolanaAddress && secret === Secret) return EncryptedUsdcSolanaAddress;
     if (value === ArkAddress && secret === ArkHash) return EncryptedArkAddress;
@@ -194,6 +203,7 @@ const makeAesMock = (Bolt11Hash: string, ArkHash: string): AesMock => {
     if (encryptedValue === EncryptedUsdtArbitrumAddress && secret === Secret) return UsdtArbitrumAddress;
     if (encryptedValue === EncryptedUsdtTronAddress && secret === Secret) return UsdtTronAddress;
     if (encryptedValue === EncryptedUsdtTonAddress && secret === Secret) return UsdtTonAddress;
+    if (encryptedValue === EncryptedEthAddress && secret === Secret) return EthAddress;
     if (encryptedValue === EncryptedUsdtSolanaAddress && secret === Secret) return UsdtSolanaAddress;
     if (encryptedValue === EncryptedUsdcSolanaAddress && secret === Secret) return UsdcSolanaAddress;
     if (encryptedValue === EncryptedBolt11 && secret === Bolt11Hash) return Bolt11Invoice;
@@ -286,6 +296,9 @@ const encryptedUsdtTronPayment = (): Payment =>
 
 const encryptedUsdtTonPayment = (): Payment =>
   new PaymentBuilder().addDestination(EncryptedUsdtTonAddress, DestinationType.UsdtTon).build();
+
+const encryptedEthPayment = (): Payment =>
+  new PaymentBuilder().addDestination(EncryptedEthAddress, DestinationType.EthEthereum).build();
 
 const encryptedUsdtSolanaPayment = (): Payment =>
   new PaymentBuilder().addDestination(EncryptedUsdtSolanaAddress, DestinationType.UsdtSolana).build();
@@ -824,6 +837,97 @@ describe('BrantaService', () => {
 
     test('verify_tronUri_withoutBrantaParams_returnsUnknownWithoutGet', async () => {
       expectUnknown(await service.verify(`tron:${UsdtTronAddress}?token=${TronUsdtContract}&amount=1`));
+      expect(clientMock.getPayments).not.toHaveBeenCalled();
+    });
+
+    test('verify_nativeEthUri_returnsMatch', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedEthAddress ? [encryptedEthPayment()] : [],
+      );
+
+      const { matchedDestinations } = expectMatch(await service.verify(brantaEthLookup()));
+      expect(matchedDestinations).toEqual([
+        expect.objectContaining({ value: EthAddress, type: DestinationType.EthEthereum, isEncrypted: false }),
+      ]);
+    });
+
+    test.each(['', 'value=999999&', 'gas=21000&', 'gasLimit=1&', 'gasPrice=1&', 'uint256=1&'])(
+      'verify_nativeEthUri_amountAndGasAreNotBound_%s',
+      async (extra) => {
+        clientMock.getPayments.mockImplementation(async (id: string) =>
+          id === EncryptedEthAddress ? [encryptedEthPayment()] : [],
+        );
+
+        expectMatch(await service.verify(ethUri(EthAddress, EncryptedEthAddress, Secret, extra)));
+      },
+    );
+
+    test('verify_nativeEthUri_recipientDifferingOnlyByCase_isMatch', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedEthAddress ? [encryptedEthPayment()] : [],
+      );
+
+      expectMatch(await service.verify(brantaEthLookup(EthAddress.toLowerCase())));
+      expectMatch(await service.verify(brantaEthLookup(`0x${EthAddress.slice(2).toUpperCase()}`)));
+    });
+
+    test('verify_nativeEthUri_swappedRecipient_isTampered', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedEthAddress ? [encryptedEthPayment()] : [],
+      );
+
+      expectTampered(await service.verify(brantaEthLookup(SwappedEthAddress)));
+    });
+
+    test('verify_nativeEthUri_schemeAndKeysAreCaseInsensitive', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedEthAddress ? [encryptedEthPayment()] : [],
+      );
+
+      const uri = `ETHEREUM:${EthAddress}@1?VALUE=1&Branta_Id=${encodeURIComponent(EncryptedEthAddress)}&BRANTA_SECRET=${Secret}`;
+      expectMatch(await service.verify(uri));
+    });
+
+    test('verify_nativeEthUri_decryptsOnlyTheNativeRail', async () => {
+      const payment = new PaymentBuilder()
+        .addDestination(EncryptedEthAddress, DestinationType.EthEthereum)
+        .addDestination(EncryptedUsdtEthereumAddress, DestinationType.UsdtEthereum)
+        .build();
+      clientMock.getPayments.mockImplementation(async (id: string) => (id === EncryptedEthAddress ? [payment] : []));
+
+      const { matchedDestinations } = expectMatch(await service.verify(brantaEthLookup()));
+      expect(matchedDestinations).toHaveLength(1);
+      expect(matchedDestinations[0]!.type).toBe(DestinationType.EthEthereum);
+    });
+
+    test('verify_nativeEthUri_whenOnlyAnotherRailIsPosted_isUnknown', async () => {
+      clientMock.getPayments.mockImplementation(async (id: string) =>
+        id === EncryptedEthAddress ? [encryptedUsdtEthereumPayment()] : [],
+      );
+
+      expectUnknown(await service.verify(brantaEthLookup()));
+    });
+
+    test.each([
+      ['no chain id', ethUri(EthAddress, EncryptedEthAddress, Secret, '', '')],
+      ['another chain', ethUri(EthAddress, EncryptedEthAddress, Secret, '', '@137')],
+      ['zero-padded chain id', ethUri(EthAddress, EncryptedEthAddress, Secret, '', '@01')],
+      ['a function', ethUri(EthAddress, EncryptedEthAddress, Secret, '', '@1/transfer')],
+      ['an address parameter', ethUri(EthAddress, EncryptedEthAddress, Secret, `address=${SwappedEthAddress}&`)],
+      ['an ENS name', ethUri('vitalik.eth', EncryptedEthAddress, Secret)],
+      ['a pay- prefix', ethUri(`pay-${EthAddress}`, EncryptedEthAddress, Secret)],
+    ])('verify_nativeEthUri_%s_returnsUnknownWithoutGet', async (_name, uri) => {
+      expectUnknown(await service.verify(uri));
+      expect(clientMock.getPayments).not.toHaveBeenCalled();
+    });
+
+    test('verify_nativeEthUri_withoutBrantaParams_returnsUnknownWithoutGet', async () => {
+      expectUnknown(await service.verify(`ethereum:${EthAddress}@1?value=1`));
+      expect(clientMock.getPayments).not.toHaveBeenCalled();
+    });
+
+    test('verify_bareEthAddress_returnsUnknownWithoutGet', async () => {
+      expectUnknown(await service.verify(EthAddress));
       expect(clientMock.getPayments).not.toHaveBeenCalled();
     });
 

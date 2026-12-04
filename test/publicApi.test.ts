@@ -18,6 +18,7 @@ describe('publicApi', () => {
     expect(DestinationType.UsdtEthereum).toBe('usdt_ethereum');
     expect(DestinationType.UsdcSolana).toBe('usdc_solana');
     expect(DestinationType.UsdtTon).toBe('usdt_ton');
+    expect(DestinationType.EthEthereum).toBe('eth_ethereum');
     expect(DestinationType.UsdtBase).toBe('usdt_base');
     expect(DestinationType.UsdcBase).toBe('usdc_base');
     expect(DestinationType.UsdtArbitrum).toBe('usdt_arbitrum');

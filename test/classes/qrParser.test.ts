@@ -285,6 +285,90 @@ describe('QRParser', () => {
     expect(legacy.onChainEncryptionText).toBeUndefined();
   });
 
+  describe('native ETH', () => {
+    const address = '0x278297528c32eCa01295B0d2135984d3442ec963';
+    const other = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
+    const params = 'branta_id=abc%2Bdef%3D&branta_secret=sec';
+
+    test('qrParser_nativeEth_bindsRecipientAndOneType', () => {
+      const result = new QRParser(`ethereum:${address}@1?value=1000000000000000000&gas=21000&${params}`);
+
+      expect(result.destinations).toEqual([{ value: address, type: DestinationType.EthEthereum, secretKey: true }]);
+      expect(result.expectedSecretKeyTypes).toEqual([DestinationType.EthEthereum]);
+      expect(result.onChainEncryptionText).toBe('abc+def=');
+      expect(result.onChainEncryptionSecret).toBe('sec');
+    });
+
+    test('qrParser_nativeEth_schemeAndKeysAreCaseInsensitive_firstRepeatedKeyWins_fragmentNotRead', () => {
+      const result = new QRParser(
+        `ETHEREUM:${address}@1?VALUE=1&Branta_Id=id&branta_id=other&BRANTA_SECRET=sec#address=${other}`,
+      );
+
+      expect(result.destination).toBe(address);
+      expect(result.destinationType).toBe(DestinationType.EthEthereum);
+      expect(result.onChainEncryptionText).toBe('id');
+      expect(result.onChainEncryptionSecret).toBe('sec');
+    });
+
+    test('qrParser_nativeEth_withoutQuery_stillBindsTheType', () => {
+      const result = new QRParser(`ethereum:${address}@1`);
+
+      expect(result.destinationType).toBe(DestinationType.EthEthereum);
+      expect(result.expectedSecretKeyTypes).toEqual([DestinationType.EthEthereum]);
+      expect(result.onChainEncryptionText).toBeUndefined();
+    });
+
+    test('qrParser_nativeEth_doesNotBindOtherShapes', () => {
+      const forms = [
+        // No chain id, another chain, and chain ids that are not exactly `1`.
+        `ethereum:${address}?value=1&${params}`,
+        `ethereum:${address}@137?value=1&${params}`,
+        `ethereum:${address}@01?value=1&${params}`,
+        `ethereum:${address}@+1?value=1&${params}`,
+        `ethereum:${address}@0x1?value=1&${params}`,
+        `ethereum:${address}@?value=1&${params}`,
+        // A function, a trailing slash, parameters on the path, and a leading slash.
+        `ethereum:${address}@1/transfer?value=1&${params}`,
+        `ethereum:${address}@1/?value=1&${params}`,
+        `ethereum:${address}@1;foo=bar?value=1&${params}`,
+        `ethereum:/${address}@1?value=1&${params}`,
+        `ethereum://${address}@1?value=1&${params}`,
+        // Recipient is not a 0x address: ENS, pay- prefix, short, long, not hex.
+        `ethereum:vitalik.eth@1?value=1&${params}`,
+        `ethereum:pay-${address}@1?value=1&${params}`,
+        `ethereum:${address.slice(0, -1)}@1?value=1&${params}`,
+        `ethereum:${address}0@1?value=1&${params}`,
+        `ethereum:0x${'g'.repeat(40)}@1?value=1&${params}`,
+        // An address key is not bound in any letter case, even empty or malformed.
+        `ethereum:${address}@1?address=${other}&${params}`,
+        `ethereum:${address}@1?ADDRESS=${other}&${params}`,
+        `ethereum:${address}@1?%61ddress=${other}&${params}`,
+        `ethereum:${address}@1?address=&${params}`,
+        `ethereum:${address}@1?address&${params}`,
+        `ethereum:${address}@1?address=%ZZ&${params}`,
+        `ethereum:${address}@1?value=1&address=${other}&${params}`,
+      ];
+
+      for (const uri of forms) {
+        const result = new QRParser(uri);
+        expect(result.expectedSecretKeyTypes).toBeUndefined();
+        expect(result.onChainEncryptionText).toBeUndefined();
+        expect(result.destinationType).toBeUndefined();
+        expect(result.destinations[0]!.secretKey).toBeUndefined();
+      }
+    });
+
+    test('qrParser_nativeEth_doesNotChangeTokenTransfers', () => {
+      const token = EVM_TOKEN_RAILS[0]!;
+      const result = new QRParser(
+        `ethereum:${token.contract}@${token.chainId}/transfer?address=${address}&uint256=1&${params}`,
+      );
+
+      expect(result.destinationType).toBe(token.type);
+      expect(result.destination).toBe(address);
+    });
+  });
+
   test.each(TON_TOKEN_RAILS)('qrParser_ton_$type_bindsRecipientAndOneType', (rail) => {
     const recipient = 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K';
     const result = new QRParser(

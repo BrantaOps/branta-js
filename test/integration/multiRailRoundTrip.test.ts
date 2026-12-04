@@ -39,6 +39,8 @@ type SecretKeyRail = {
   tron?: { contract: string };
   /** Set for `ton://transfer` rails. Base64url is case-sensitive. */
   ton?: { master: string };
+  /** Set for native ETH, `ethereum:<address>@1`. */
+  native?: { chainId: number };
 };
 
 type DerivedKeyRail = {
@@ -163,6 +165,14 @@ const secretKeyRails: SecretKeyRail[] = [
     swapped: 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K',
     ton: { master: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs' },
   },
+  {
+    kind: 'secret',
+    type: DestinationType.EthEthereum,
+    address: '0x278297528c32eCa01295B0d2135984d3442ec963',
+    swapped: '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B',
+    caseFold: true,
+    native: { chainId: 1 },
+  },
 ];
 
 const derivedKeyRails: DerivedKeyRail[] = [
@@ -184,7 +194,7 @@ const derivedKeyRails: DerivedKeyRail[] = [
 ];
 
 const secretKeyUri = (
-  rail: Pick<SecretKeyRail, 'eip681' | 'solana' | 'tron' | 'ton'>,
+  rail: Pick<SecretKeyRail, 'eip681' | 'solana' | 'tron' | 'ton' | 'native'>,
   recipient: string,
   encrypted: string,
   secret: string,
@@ -201,6 +211,9 @@ const secretKeyUri = (
   if (rail.ton !== undefined) {
     return `ton://transfer/${recipient}?jetton=${rail.ton.master}&branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
   }
+  if (rail.native !== undefined) {
+    return `ethereum:${recipient}@${rail.native.chainId}?value=1000000000000000000&branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
+  }
   return `bitcoin:${recipient}?branta_id=${encodeURIComponent(encrypted)}&branta_secret=${encodeURIComponent(secret)}`;
 };
 
@@ -216,6 +229,9 @@ const uriWithoutBranta = (rail: SecretKeyRail) => {
   }
   if (rail.ton !== undefined) {
     return `ton://transfer/${rail.address}?jetton=${rail.ton.master}`;
+  }
+  if (rail.native !== undefined) {
+    return `ethereum:${rail.address}@${rail.native.chainId}?value=1000000000000000000`;
   }
   return `bitcoin:${rail.address}`;
 };
