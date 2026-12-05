@@ -1,0 +1,225 @@
+{
+  "_comment": "Native ETH URI vectors. Every Branta SDK reads a copy of this file and must agree on each one. `bound` means the scan binds eth_ethereum and the recipient as written; the other vectors are not bound.",
+  "vectors": [
+    {
+      "name": "plain transfer with value and gas",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?value=1000000000000000000&gas=21000&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": true,
+      "address": "0x278297528c32eCa01295B0d2135984d3442ec963",
+      "id": "abc+def=",
+      "secret": "sec"
+    },
+    {
+      "name": "no query besides Branta params",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": true,
+      "address": "0x278297528c32eCa01295B0d2135984d3442ec963",
+      "id": "abc+def=",
+      "secret": "sec"
+    },
+    {
+      "name": "no query at all",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1",
+      "bound": true,
+      "address": "0x278297528c32eCa01295B0d2135984d3442ec963",
+      "id": null,
+      "secret": null
+    },
+    {
+      "name": "lowercase address, kept as written",
+      "uri": "ethereum:0x278297528c32eca01295b0d2135984d3442ec963@1?branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": true,
+      "address": "0x278297528c32eca01295b0d2135984d3442ec963",
+      "id": "abc+def=",
+      "secret": "sec"
+    },
+    {
+      "name": "uppercase hex digits, kept as written",
+      "uri": "ethereum:0x278297528C32ECA01295B0D2135984D3442EC963@1?branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": true,
+      "address": "0x278297528C32ECA01295B0D2135984D3442EC963",
+      "id": "abc+def=",
+      "secret": "sec"
+    },
+    {
+      "name": "uppercase scheme",
+      "uri": "ETHEREUM:0x278297528c32eCa01295B0d2135984d3442ec963@1?branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": true,
+      "address": "0x278297528c32eCa01295B0d2135984d3442ec963",
+      "id": "abc+def=",
+      "secret": "sec"
+    },
+    {
+      "name": "uppercase keys",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?VALUE=1&Branta_Id=abc%2Bdef%3D&BRANTA_SECRET=sec",
+      "bound": true,
+      "address": "0x278297528c32eCa01295B0d2135984d3442ec963",
+      "id": "abc+def=",
+      "secret": "sec"
+    },
+    {
+      "name": "first repeated key wins",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?branta_id=first&Branta_Id=second&branta_secret=s1&branta_secret=s2",
+      "bound": true,
+      "address": "0x278297528c32eCa01295B0d2135984d3442ec963",
+      "id": "first",
+      "secret": "s1"
+    },
+    {
+      "name": "fragment is not read",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?branta_id=abc%2Bdef%3D&branta_secret=sec#address=0xdAC17F958D2ee523a2206206994597C13D831ec7",
+      "bound": true,
+      "address": "0x278297528c32eCa01295B0d2135984d3442ec963",
+      "id": "abc+def=",
+      "secret": "sec"
+    },
+    {
+      "name": "uint256 and unknown keys are ignored",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?uint256=1&foo=bar&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": true,
+      "address": "0x278297528c32eCa01295B0d2135984d3442ec963",
+      "id": "abc+def=",
+      "secret": "sec"
+    },
+    {
+      "name": "no chain id",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "another chain",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@137?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "zero-padded chain id",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@01?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "signed chain id",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@+1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "hex chain id",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@0x1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "empty chain id",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "chain id twice",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "function /transfer",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1/transfer?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "trailing slash",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1/?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "path parameters",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1;foo=bar?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "leading slash",
+      "uri": "ethereum:/0x278297528c32eCa01295B0d2135984d3442ec963@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "authority form",
+      "uri": "ethereum://0x278297528c32eCa01295B0d2135984d3442ec963@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "userinfo-style prefix",
+      "uri": "ethereum:foo@0x278297528c32eCa01295B0d2135984d3442ec963@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "ENS name",
+      "uri": "ethereum:vitalik.eth@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "pay- prefix",
+      "uri": "ethereum:pay-0x278297528c32eCa01295B0d2135984d3442ec963@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "39 hex digits",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec96@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "41 hex digits",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec9630@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "non-hex digits",
+      "uri": "ethereum:0xgggggggggggggggggggggggggggggggggggggggg@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "uppercase 0X prefix",
+      "uri": "ethereum:0X278297528c32eCa01295B0d2135984d3442ec963@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "percent-encoded 0x",
+      "uri": "ethereum:%30x278297528c32eCa01295B0d2135984d3442ec963@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "percent-encoded hex digit",
+      "uri": "ethereum:0x%3278297528c32eCa01295B0d2135984d3442ec963@1?value=1&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "address key",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?address=0xdAC17F958D2ee523a2206206994597C13D831ec7&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "ADDRESS key",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?ADDRESS=0xdAC17F958D2ee523a2206206994597C13D831ec7&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "percent-encoded address key",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?%61ddress=0xdAC17F958D2ee523a2206206994597C13D831ec7&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "empty address key",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?address=&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "address key without value",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?address&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "malformed address key value",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?address=%ZZ&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    },
+    {
+      "name": "address key after other keys",
+      "uri": "ethereum:0x278297528c32eCa01295B0d2135984d3442ec963@1?value=1&address=0xdAC17F958D2ee523a2206206994597C13D831ec7&branta_id=abc%2Bdef%3D&branta_secret=sec",
+      "bound": false
+    }
+  ]
+}

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, test } from '@jest/globals';
 
 import {
@@ -286,86 +289,51 @@ describe('QRParser', () => {
   });
 
   describe('native ETH', () => {
-    const address = '0x278297528c32eCa01295B0d2135984d3442ec963';
-    const other = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
-    const params = 'branta_id=abc%2Bdef%3D&branta_secret=sec';
+    type Vector = { name: string; uri: string; bound: boolean; address?: string; id?: string | null; secret?: string | null };
+    // Shared by every Branta SDK. Each SDK keeps a copy and must agree on every vector.
+    const { vectors } = JSON.parse(
+      readFileSync(join(process.cwd(), 'test/fixtures/native-eth-uris.json'), 'utf8'),
+    ) as { vectors: Vector[] };
 
-    test('qrParser_nativeEth_bindsRecipientAndOneType', () => {
-      const result = new QRParser(`ethereum:${address}@1?value=1000000000000000000&gas=21000&${params}`);
+    test.each(vectors.filter((vector) => vector.bound))('qrParser_nativeEth_bound_$name', (vector) => {
+      const result = new QRParser(vector.uri);
 
-      expect(result.destinations).toEqual([{ value: address, type: DestinationType.EthEthereum, secretKey: true }]);
+      expect(result.destinations).toEqual([
+        { value: vector.address, type: DestinationType.EthEthereum, secretKey: true },
+      ]);
       expect(result.expectedSecretKeyTypes).toEqual([DestinationType.EthEthereum]);
-      expect(result.onChainEncryptionText).toBe('abc+def=');
-      expect(result.onChainEncryptionSecret).toBe('sec');
+      expect(result.onChainEncryptionText).toBe(vector.id ?? undefined);
+      expect(result.onChainEncryptionSecret).toBe(vector.secret ?? undefined);
     });
 
-    test('qrParser_nativeEth_schemeAndKeysAreCaseInsensitive_firstRepeatedKeyWins_fragmentNotRead', () => {
-      const result = new QRParser(
-        `ETHEREUM:${address}@1?VALUE=1&Branta_Id=id&branta_id=other&BRANTA_SECRET=sec#address=${other}`,
-      );
+    test.each(vectors.filter((vector) => !vector.bound))('qrParser_nativeEth_notBound_$name', (vector) => {
+      const result = new QRParser(vector.uri);
 
-      expect(result.destination).toBe(address);
-      expect(result.destinationType).toBe(DestinationType.EthEthereum);
-      expect(result.onChainEncryptionText).toBe('id');
-      expect(result.onChainEncryptionSecret).toBe('sec');
-    });
-
-    test('qrParser_nativeEth_withoutQuery_stillBindsTheType', () => {
-      const result = new QRParser(`ethereum:${address}@1`);
-
-      expect(result.destinationType).toBe(DestinationType.EthEthereum);
-      expect(result.expectedSecretKeyTypes).toEqual([DestinationType.EthEthereum]);
+      expect(result.expectedSecretKeyTypes).toBeUndefined();
       expect(result.onChainEncryptionText).toBeUndefined();
-    });
-
-    test('qrParser_nativeEth_doesNotBindOtherShapes', () => {
-      const forms = [
-        // No chain id, another chain, and chain ids that are not exactly `1`.
-        `ethereum:${address}?value=1&${params}`,
-        `ethereum:${address}@137?value=1&${params}`,
-        `ethereum:${address}@01?value=1&${params}`,
-        `ethereum:${address}@+1?value=1&${params}`,
-        `ethereum:${address}@0x1?value=1&${params}`,
-        `ethereum:${address}@?value=1&${params}`,
-        // A function, a trailing slash, parameters on the path, and a leading slash.
-        `ethereum:${address}@1/transfer?value=1&${params}`,
-        `ethereum:${address}@1/?value=1&${params}`,
-        `ethereum:${address}@1;foo=bar?value=1&${params}`,
-        `ethereum:/${address}@1?value=1&${params}`,
-        `ethereum://${address}@1?value=1&${params}`,
-        // Recipient is not a 0x address: ENS, pay- prefix, short, long, not hex.
-        `ethereum:vitalik.eth@1?value=1&${params}`,
-        `ethereum:pay-${address}@1?value=1&${params}`,
-        `ethereum:${address.slice(0, -1)}@1?value=1&${params}`,
-        `ethereum:${address}0@1?value=1&${params}`,
-        `ethereum:0x${'g'.repeat(40)}@1?value=1&${params}`,
-        // An address key is not bound in any letter case, even empty or malformed.
-        `ethereum:${address}@1?address=${other}&${params}`,
-        `ethereum:${address}@1?ADDRESS=${other}&${params}`,
-        `ethereum:${address}@1?%61ddress=${other}&${params}`,
-        `ethereum:${address}@1?address=&${params}`,
-        `ethereum:${address}@1?address&${params}`,
-        `ethereum:${address}@1?address=%ZZ&${params}`,
-        `ethereum:${address}@1?value=1&address=${other}&${params}`,
-      ];
-
-      for (const uri of forms) {
-        const result = new QRParser(uri);
-        expect(result.expectedSecretKeyTypes).toBeUndefined();
-        expect(result.onChainEncryptionText).toBeUndefined();
-        expect(result.destinationType).toBeUndefined();
-        expect(result.destinations[0]!.secretKey).toBeUndefined();
-      }
+      expect(result.onChainEncryptionSecret).toBeUndefined();
+      expect(result.destinations.every((destination) => destination.secretKey !== true)).toBe(true);
     });
 
     test('qrParser_nativeEth_doesNotChangeTokenTransfers', () => {
       const token = EVM_TOKEN_RAILS[0]!;
+      const recipient = '0x278297528c32eCa01295B0d2135984d3442ec963';
       const result = new QRParser(
-        `ethereum:${token.contract}@${token.chainId}/transfer?address=${address}&uint256=1&${params}`,
+        `ethereum:${token.contract}@${token.chainId}/transfer?address=${recipient}&uint256=1&branta_id=abc&branta_secret=sec`,
       );
 
-      expect(result.destinationType).toBe(token.type);
-      expect(result.destination).toBe(address);
+      expect(result.destinations).toEqual([{ value: recipient, type: token.type, secretKey: true }]);
+      expect(result.expectedSecretKeyTypes).toEqual([token.type]);
+    });
+
+    test('qrParser_nativeEth_aTokenUriNeverBindsTheNativeRail', () => {
+      for (const token of EVM_TOKEN_RAILS) {
+        const result = new QRParser(
+          `ethereum:${token.contract}@${token.chainId}/transfer?address=0x278297528c32eCa01295B0d2135984d3442ec963&branta_id=abc&branta_secret=sec`,
+        );
+
+        expect(result.expectedSecretKeyTypes).not.toContain(DestinationType.EthEthereum);
+      }
     });
   });
 

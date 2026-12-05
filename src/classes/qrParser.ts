@@ -1,11 +1,4 @@
-import {
-  DestinationType,
-  NATIVE_ETH_CHAIN_ID,
-  evmTokenType,
-  solanaTokenType,
-  tonTokenType,
-  tronTokenType,
-} from '../enums/destinationType.js';
+import { DestinationType, evmTokenType, solanaTokenType, tonTokenType, tronTokenType } from '../enums/destinationType.js';
 import { getDerivedKeyType, isArk, isBolt11, isSilentPayment } from '../extensions/brantaExtensions.js';
 
 export interface QrDestination {
@@ -88,38 +81,56 @@ const parseEip681 = (uri: URL): { type: DestinationType; address: string } | und
   return { type, address };
 };
 
-const NATIVE_ETH_PATH = new RegExp(`^(0x[0-9a-fA-F]{40})@${NATIVE_ETH_CHAIN_ID}$`);
+/**
+ * The raw text split once, the same way in every Branta SDK: after the first `:`, cut at the first `#`, then split
+ * at the first `?`. Nothing is decoded or normalised, so the shape checks do not depend on a URL library.
+ */
+const splitRaw = (text: string): { path: string; query: string } => {
+  const afterScheme = text.slice(text.indexOf(':') + 1);
+  const hash = afterScheme.indexOf('#');
+  const beforeFragment = hash === -1 ? afterScheme : afterScheme.slice(0, hash);
+  const question = beforeFragment.indexOf('?');
+  return question === -1
+    ? { path: beforeFragment, query: '' }
+    : { path: beforeFragment.slice(0, question), query: beforeFragment.slice(question + 1) };
+};
 
 /** True when a raw query has `key`, in any letter case, with any value, even empty or malformed. */
-const hasQueryKey = (search: string, key: string): boolean =>
-  search
-    .replace(/^\?/, '')
-    .split('&')
-    .some((part) => {
-      const rawKey = part.split('=', 1)[0]!;
-      let decoded = rawKey;
-      try {
-        decoded = decodeURIComponent(rawKey);
-      } catch {
-        // A key that does not decode is compared as written.
-      }
-      return decoded.toLowerCase() === key;
-    });
+const hasQueryKey = (query: string, key: string): boolean =>
+  query.split('&').some((part) => {
+    const rawKey = part.split('=', 1)[0]!;
+    let decoded = rawKey;
+    try {
+      decoded = decodeURIComponent(rawKey);
+    } catch {
+      // A key that does not decode is compared as written.
+    }
+    return decoded.toLowerCase() === key;
+  });
+
+/** Native ETH path: a lowercase `0x`, 40 hex digits in any case, and exactly `@1`. `0X` is not bound. */
+const NATIVE_ETH_PATH = /^(0x[0-9a-fA-F]{40})@1$/;
 
 /**
  * Native ETH, `ethereum:<recipient>@1`. The chain id is part of the type, and there is no contract or function.
  * The shape is checked on the raw text, not on `URL` parts: the path must be exactly `<0x address>@1`, so a function
- * (`/transfer`), a leading slash, `;` parameters, an ENS name, and any other chain are not bound.
+ * (`/transfer`), a leading slash, `;` parameters, an ENS name, a percent-encoded character, and any other chain are not bound.
  * An `address` query key is not bound either. The recipient is the path, and a wallet might read that key as the recipient.
  */
-const parseNativeEth = (text: string, uri: URL): { type: DestinationType; address: string } | undefined => {
-  const afterScheme = text.slice(text.indexOf(':') + 1);
-  const cut = afterScheme.search(/[?#]/);
-  const path = cut === -1 ? afterScheme : afterScheme.slice(0, cut);
+const parseNativeEth = (path: string, query: string): { type: DestinationType; address: string } | undefined => {
   const match = NATIVE_ETH_PATH.exec(path);
   if (match === null) return undefined;
-  if (hasQueryKey(uri.search, 'address')) return undefined;
+  if (hasQueryKey(query, 'address')) return undefined;
   return { type: DestinationType.EthEthereum, address: match[1]! };
+};
+
+/**
+ * `ethereum:` is either a native transfer or an ERC-681 token transfer. The two are told apart by the raw path:
+ * a path of exactly `<0x address>@1` is native and is decided there, native or not bound, and never reaches the token parser.
+ */
+const parseEthereum = (text: string, uri: URL): { type: DestinationType; address: string } | undefined => {
+  const { path, query } = splitRaw(text);
+  return NATIVE_ETH_PATH.test(path) ? parseNativeEth(path, query) : parseEip681(uri);
 };
 
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -167,11 +178,9 @@ const TON_TRANSFER_PREFIX = '//transfer/';
  * that a wallet may read differently, so anything but exactly `//transfer/<recipient>` is not bound.
  */
 const parseTon = (text: string, uri: URL): { type: DestinationType; address: string } | undefined => {
-  const afterScheme = text.slice(text.indexOf(':') + 1);
-  if (!afterScheme.startsWith(TON_TRANSFER_PREFIX)) return undefined;
-  const rest = afterScheme.slice(TON_TRANSFER_PREFIX.length);
-  const cut = rest.search(/[?#]/);
-  const address = cut === -1 ? rest : rest.slice(0, cut);
+  const { path } = splitRaw(text);
+  if (!path.startsWith(TON_TRANSFER_PREFIX)) return undefined;
+  const address = path.slice(TON_TRANSFER_PREFIX.length);
   if (!TON_ADDRESS.test(address)) return undefined;
   const master = parseQueryString(uri.search).get('jetton');
   if (master === undefined) return undefined;
@@ -207,6 +216,7 @@ export class QRParser {
   onChainEncryptionSecret?: string;
   /**
    * Destination types this scan may decrypt.
+   * Native ETH, `ethereum:<address>@1`, sets `eth_ethereum`.
    * ERC-681 sets one type from the chain id and token contract.
    * Solana Pay sets one type from the `spl-token` mint.
    * `tron:` sets one type from the `token` contract.
@@ -232,7 +242,7 @@ export class QRParser {
         scheme === 'ton'
           ? parseTon(text, uri)
           : scheme === 'ethereum'
-            ? (parseNativeEth(text, uri) ?? parseEip681(uri))
+            ? parseEthereum(text, uri)
             : { solana: parseSolanaPay, tron: parseTron }[scheme](uri);
       if (transfer !== undefined) {
         this.destinations.push({ value: transfer.address, type: transfer.type, secretKey: true });

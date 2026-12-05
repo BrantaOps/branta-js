@@ -3,7 +3,6 @@ import {
   EVM_TOKEN_RAILS,
   evmTokenType,
   isSecretKeyAddressType,
-  NATIVE_ETH_CHAIN_ID,
   isSolanaType,
   isTonType,
   isTronType,
@@ -57,7 +56,6 @@ describe('destinationType', () => {
 
   test('ethEthereum_isNativeAndNotATokenRail', () => {
     expect(DestinationType.EthEthereum).toBe('eth_ethereum');
-    expect(NATIVE_ETH_CHAIN_ID).toBe(1);
     expect(isSecretKeyAddressType(DestinationType.EthEthereum)).toBe(true);
     for (const rail of EVM_TOKEN_RAILS) expect(rail.type).not.toBe(DestinationType.EthEthereum);
     expect(isSolanaType(DestinationType.EthEthereum)).toBe(false);
