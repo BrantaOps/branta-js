@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-12-04
+
 ### Added
 - `DestinationType.EthEthereum` (`eth_ethereum`) for native ETH on Ethereum mainnet. `addPayment` encrypts it with a random secret like every other secret-key type.
 - `verify` accepts native ETH transfer URIs: `ethereum:<0x address>@1?value=<wei>&branta_id=<id>&branta_secret=<secret>`.
