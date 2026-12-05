@@ -54,6 +54,15 @@ describe('destinationType', () => {
     expect(isTronType(DestinationType.UsdtTon)).toBe(false);
   });
 
+  test('ethEthereum_isNativeAndNotATokenRail', () => {
+    expect(DestinationType.EthEthereum).toBe('eth_ethereum');
+    expect(isSecretKeyAddressType(DestinationType.EthEthereum)).toBe(true);
+    for (const rail of EVM_TOKEN_RAILS) expect(rail.type).not.toBe(DestinationType.EthEthereum);
+    expect(isSolanaType(DestinationType.EthEthereum)).toBe(false);
+    expect(isTronType(DestinationType.EthEthereum)).toBe(false);
+    expect(isTonType(DestinationType.EthEthereum)).toBe(false);
+  });
+
   test('tonTokenType_selectsOneRailFromJettonMaster', () => {
     expect(TON_TOKEN_RAILS).toHaveLength(1);
     expect(tonTokenType('EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs')).toBe(DestinationType.UsdtTon);

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, test } from '@jest/globals';
 
 import {
@@ -283,6 +286,55 @@ describe('QRParser', () => {
     );
     expect(legacy.expectedSecretKeyTypes).toBeUndefined();
     expect(legacy.onChainEncryptionText).toBeUndefined();
+  });
+
+  describe('native ETH', () => {
+    type Vector = { name: string; uri: string; bound: boolean; address?: string; id?: string | null; secret?: string | null };
+    // Shared by every Branta SDK. Each SDK keeps a copy and must agree on every vector.
+    const { vectors } = JSON.parse(
+      readFileSync(join(process.cwd(), 'test/fixtures/native-eth-uris.json'), 'utf8'),
+    ) as { vectors: Vector[] };
+
+    test.each(vectors.filter((vector) => vector.bound))('qrParser_nativeEth_bound_$name', (vector) => {
+      const result = new QRParser(vector.uri);
+
+      expect(result.destinations).toEqual([
+        { value: vector.address, type: DestinationType.EthEthereum, secretKey: true },
+      ]);
+      expect(result.expectedSecretKeyTypes).toEqual([DestinationType.EthEthereum]);
+      expect(result.onChainEncryptionText).toBe(vector.id ?? undefined);
+      expect(result.onChainEncryptionSecret).toBe(vector.secret ?? undefined);
+    });
+
+    test.each(vectors.filter((vector) => !vector.bound))('qrParser_nativeEth_notBound_$name', (vector) => {
+      const result = new QRParser(vector.uri);
+
+      expect(result.expectedSecretKeyTypes).toBeUndefined();
+      expect(result.onChainEncryptionText).toBeUndefined();
+      expect(result.onChainEncryptionSecret).toBeUndefined();
+      expect(result.destinations.every((destination) => destination.secretKey !== true)).toBe(true);
+    });
+
+    test('qrParser_nativeEth_doesNotChangeTokenTransfers', () => {
+      const token = EVM_TOKEN_RAILS[0]!;
+      const recipient = '0x278297528c32eCa01295B0d2135984d3442ec963';
+      const result = new QRParser(
+        `ethereum:${token.contract}@${token.chainId}/transfer?address=${recipient}&uint256=1&branta_id=abc&branta_secret=sec`,
+      );
+
+      expect(result.destinations).toEqual([{ value: recipient, type: token.type, secretKey: true }]);
+      expect(result.expectedSecretKeyTypes).toEqual([token.type]);
+    });
+
+    test('qrParser_nativeEth_aTokenUriNeverBindsTheNativeRail', () => {
+      for (const token of EVM_TOKEN_RAILS) {
+        const result = new QRParser(
+          `ethereum:${token.contract}@${token.chainId}/transfer?address=0x278297528c32eCa01295B0d2135984d3442ec963&branta_id=abc&branta_secret=sec`,
+        );
+
+        expect(result.expectedSecretKeyTypes).not.toContain(DestinationType.EthEthereum);
+      }
+    });
   });
 
   test.each(TON_TOKEN_RAILS)('qrParser_ton_$type_bindsRecipientAndOneType', (rail) => {

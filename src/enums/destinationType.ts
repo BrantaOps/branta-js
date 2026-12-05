@@ -17,6 +17,7 @@ export const DestinationType = {
   UsdcBase: 'usdc_base',
   UsdtArbitrum: 'usdt_arbitrum',
   UsdcArbitrum: 'usdc_arbitrum',
+  EthEthereum: 'eth_ethereum',
 } as const;
 
 export type DestinationType = (typeof DestinationType)[keyof typeof DestinationType];
@@ -103,6 +104,8 @@ const UUID_SECRET_DESTINATION_TYPES: ReadonlySet<DestinationType> = new Set([
   ...SOLANA_TOKEN_RAILS.map((rail) => rail.type),
   ...TRON_TOKEN_RAILS.map((rail) => rail.type),
   ...TON_TOKEN_RAILS.map((rail) => rail.type),
+  // Native ETH on mainnet. There is no token contract, so the chain id alone selects the type.
+  DestinationType.EthEthereum,
 ]);
 
 export const isSecretKeyAddressType = (type: DestinationType): boolean =>
