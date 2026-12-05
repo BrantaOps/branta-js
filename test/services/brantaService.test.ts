@@ -107,9 +107,9 @@ const tonUri = (address: string, master: string | undefined, brantaId: string, s
 const brantaUsdtTonLookup = (address = UsdtTonAddress, secret = Secret) =>
   tonUri(address, TonUsdtMaster, EncryptedUsdtTonAddress, secret);
 
-const EthAddress = '0x278297528c32eCa01295B0d2135984d3442ec963';
+const EthAddress = '0x71C7656EC7ab88b098defB751B7401B5f6d8976F';
 const EncryptedEthAddress = 'encrypted-eth-address';
-const SwappedEthAddress = '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B';
+const SwappedEthAddress = '0x2546BcD3c84621e976D8185a91A922aE77ECEc30';
 const ethUri = (address: string, brantaId: string, secret: string, extra = '', chain = '@1') =>
   `ethereum:${address}${chain}?${extra}branta_id=${encodeURIComponent(brantaId)}&branta_secret=${encodeURIComponent(secret)}`;
 const brantaEthLookup = (address = EthAddress, secret = Secret) =>
@@ -849,6 +849,11 @@ describe('BrantaService', () => {
       expect(matchedDestinations).toEqual([
         expect.objectContaining({ value: EthAddress, type: DestinationType.EthEthereum, isEncrypted: false }),
       ]);
+      // The lookup sends the ciphertext id only. The address and the secret never reach the client.
+      const sent = JSON.stringify(clientMock.getPayments.mock.calls).toLowerCase();
+      expect(sent).toContain(EncryptedEthAddress);
+      expect(sent).not.toContain(EthAddress.toLowerCase());
+      expect(sent).not.toContain(Secret.toLowerCase());
     });
 
     test.each(['', 'value=999999&', 'gas=21000&', 'gasLimit=1&', 'gasPrice=1&', 'uint256=1&'])(
@@ -1883,6 +1888,7 @@ describe('BrantaService', () => {
       [UsdtTonAddress, DestinationType.UsdtTon, EncryptedUsdtTonAddress],
       [UsdtSolanaAddress, DestinationType.UsdtSolana, EncryptedUsdtSolanaAddress],
       [UsdcSolanaAddress, DestinationType.UsdcSolana, EncryptedUsdcSolanaAddress],
+      [EthAddress, DestinationType.EthEthereum, EncryptedEthAddress],
     ] as const)('addPayment_encryptsSecretKeyRail_%s', async (address, type, encrypted) => {
       const payment = new PaymentBuilder().addDestination(address, type).build();
       const id = payment.destinations[0]!.id!;
@@ -1897,6 +1903,8 @@ describe('BrantaService', () => {
       expect(aesMock.encrypt).toHaveBeenCalledWith(address, Secret, false);
       expect(submittedPayment().destinations[0]!.type).toBe(type);
       expect(submittedPayment().destinations[0]!.value).toBe(encrypted);
+      // The request body carries the ciphertext and never the address, in any letter case.
+      expect(JSON.stringify(submittedPayment()).toLowerCase()).not.toContain(address.toLowerCase());
     });
 
     test('addPayment_encryptsBitcoinAddressWithSecret', async () => {
