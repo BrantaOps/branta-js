@@ -1,0 +1,182 @@
+{
+  "_comment": "Staging brand lookups: the raw GET /v2/payments/<branta_id> body and what an SDK must expose after verify. The first two responses are real staging responses for the docs examples (Acme Coffee, Acme Tea); the rest are the same payment with other brand shapes. null means absent. Byte-identical in every SDK repo. environment: staging.",
+  "cases": [
+    {
+      "name": "brand with a logo",
+      "uri": "bitcoin:bc1qgw3dzmhnyvcswc9r0v0z0ajtp8ulm4nuyeahwr?branta_id=DKc5dg1kCGEdiIO27S4p2aVKOKL804Kv3p6BslsE52o7cZkJHQj0h3%2F96w11k%2BlReBoVQRdU5jAeLvlqBb7gIjxqfBS3Rw%3D%3D&branta_secret=83e36aa5-f69d-47a3-9a9a-e6297d670f6f",
+      "response": [
+        {
+          "destinations": [
+            {
+              "value": "DKc5dg1kCGEdiIO27S4p2aVKOKL804Kv3p6BslsE52o7cZkJHQj0h3/96w11k+lReBoVQRdU5jAeLvlqBb7gIjxqfBS3Rw==",
+              "type": "bitcoin_address",
+              "primary": true,
+              "zk": true,
+              "zk_id": "2d7420",
+              "encrypted_dek": null
+            }
+          ],
+          "created_at": "2026-12-05T16:49:03.014Z",
+          "ttl": 31536000,
+          "metadata": null,
+          "platform": "Acme Coffee",
+          "platform_logo_url": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MTE5MCwicHVyIjoiYmxvYl9pZCJ9fQ==--eeec614c4e7c6c45d6329cb462988acf953b9957/apple-touch-icon.png",
+          "platform_logo_light_url": null,
+          "parent_platform": {
+            "name": "Branta",
+            "logo_url": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png",
+            "logo_light_url": null
+          }
+        }
+      ],
+      "expected": {
+        "platform": "Acme Coffee",
+        "platformLogoUrl": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MTE5MCwicHVyIjoiYmxvYl9pZCJ9fQ==--eeec614c4e7c6c45d6329cb462988acf953b9957/apple-touch-icon.png",
+        "platformLogoLightUrl": null,
+        "parentPlatform": {
+          "name": "Branta",
+          "logoUrl": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png",
+          "logoLightUrl": null
+        }
+      }
+    },
+    {
+      "name": "brand with a name only",
+      "uri": "bitcoin:bc1qgw3dzmhnyvcswc9r0v0z0ajtp8ulm4nuyeahwr?branta_id=koSht6T6MwZACBxEBXrBLNP7jyhQe47B6NdpJgRr%2BdjKkMAcK7LKNcDU65Bi%2FcK26FiDQoe1CI2CVvBPeZj3GnaWMIS3%2Fg%3D%3D&branta_secret=cef631fe-6d2a-491c-8c90-811325276a7f",
+      "response": [
+        {
+          "destinations": [
+            {
+              "value": "koSht6T6MwZACBxEBXrBLNP7jyhQe47B6NdpJgRr+djKkMAcK7LKNcDU65Bi/cK26FiDQoe1CI2CVvBPeZj3GnaWMIS3/g==",
+              "type": "bitcoin_address",
+              "primary": true,
+              "zk": true,
+              "zk_id": "3c18ba",
+              "encrypted_dek": null
+            }
+          ],
+          "created_at": "2026-12-05T16:49:03.014Z",
+          "ttl": 31536000,
+          "metadata": null,
+          "platform": "Acme Tea",
+          "platform_logo_url": null,
+          "platform_logo_light_url": null,
+          "parent_platform": {
+            "name": "Branta",
+            "logo_url": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png",
+            "logo_light_url": null
+          }
+        }
+      ],
+      "expected": {
+        "platform": "Acme Tea",
+        "platformLogoUrl": null,
+        "platformLogoLightUrl": null,
+        "parentPlatform": {
+          "name": "Branta",
+          "logoUrl": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png",
+          "logoLightUrl": null
+        }
+      }
+    },
+    {
+      "name": "brand and parent with both logos",
+      "uri": "bitcoin:bc1qgw3dzmhnyvcswc9r0v0z0ajtp8ulm4nuyeahwr?branta_id=DKc5dg1kCGEdiIO27S4p2aVKOKL804Kv3p6BslsE52o7cZkJHQj0h3%2F96w11k%2BlReBoVQRdU5jAeLvlqBb7gIjxqfBS3Rw%3D%3D&branta_secret=83e36aa5-f69d-47a3-9a9a-e6297d670f6f",
+      "response": [
+        {
+          "destinations": [
+            {
+              "value": "DKc5dg1kCGEdiIO27S4p2aVKOKL804Kv3p6BslsE52o7cZkJHQj0h3/96w11k+lReBoVQRdU5jAeLvlqBb7gIjxqfBS3Rw==",
+              "type": "bitcoin_address",
+              "primary": true,
+              "zk": true,
+              "zk_id": "2d7420",
+              "encrypted_dek": null
+            }
+          ],
+          "created_at": "2026-12-05T16:49:03.014Z",
+          "ttl": 31536000,
+          "metadata": null,
+          "platform": "Acme Coffee",
+          "platform_logo_url": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MTE5MCwicHVyIjoiYmxvYl9pZCJ9fQ==--eeec614c4e7c6c45d6329cb462988acf953b9957/apple-touch-icon.png",
+          "platform_logo_light_url": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/brand-light/acme-coffee-light.png",
+          "parent_platform": {
+            "name": "Branta",
+            "logo_url": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png",
+            "logo_light_url": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/parent-light/branta-light.png"
+          }
+        }
+      ],
+      "expected": {
+        "platform": "Acme Coffee",
+        "platformLogoUrl": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MTE5MCwicHVyIjoiYmxvYl9pZCJ9fQ==--eeec614c4e7c6c45d6329cb462988acf953b9957/apple-touch-icon.png",
+        "platformLogoLightUrl": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/brand-light/acme-coffee-light.png",
+        "parentPlatform": {
+          "name": "Branta",
+          "logoUrl": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png",
+          "logoLightUrl": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/parent-light/branta-light.png"
+        }
+      }
+    },
+    {
+      "name": "no brand, parent_platform null",
+      "uri": "bitcoin:bc1qgw3dzmhnyvcswc9r0v0z0ajtp8ulm4nuyeahwr?branta_id=DKc5dg1kCGEdiIO27S4p2aVKOKL804Kv3p6BslsE52o7cZkJHQj0h3%2F96w11k%2BlReBoVQRdU5jAeLvlqBb7gIjxqfBS3Rw%3D%3D&branta_secret=83e36aa5-f69d-47a3-9a9a-e6297d670f6f",
+      "response": [
+        {
+          "destinations": [
+            {
+              "value": "DKc5dg1kCGEdiIO27S4p2aVKOKL804Kv3p6BslsE52o7cZkJHQj0h3/96w11k+lReBoVQRdU5jAeLvlqBb7gIjxqfBS3Rw==",
+              "type": "bitcoin_address",
+              "primary": true,
+              "zk": true,
+              "zk_id": "2d7420",
+              "encrypted_dek": null
+            }
+          ],
+          "created_at": "2026-12-05T16:49:03.014Z",
+          "ttl": 31536000,
+          "metadata": null,
+          "platform": "Branta",
+          "platform_logo_url": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png",
+          "platform_logo_light_url": null,
+          "parent_platform": null
+        }
+      ],
+      "expected": {
+        "platform": "Branta",
+        "platformLogoUrl": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png",
+        "platformLogoLightUrl": null,
+        "parentPlatform": null
+      }
+    },
+    {
+      "name": "no brand, parent_platform missing",
+      "uri": "bitcoin:bc1qgw3dzmhnyvcswc9r0v0z0ajtp8ulm4nuyeahwr?branta_id=DKc5dg1kCGEdiIO27S4p2aVKOKL804Kv3p6BslsE52o7cZkJHQj0h3%2F96w11k%2BlReBoVQRdU5jAeLvlqBb7gIjxqfBS3Rw%3D%3D&branta_secret=83e36aa5-f69d-47a3-9a9a-e6297d670f6f",
+      "response": [
+        {
+          "destinations": [
+            {
+              "value": "DKc5dg1kCGEdiIO27S4p2aVKOKL804Kv3p6BslsE52o7cZkJHQj0h3/96w11k+lReBoVQRdU5jAeLvlqBb7gIjxqfBS3Rw==",
+              "type": "bitcoin_address",
+              "primary": true,
+              "zk": true,
+              "zk_id": "2d7420",
+              "encrypted_dek": null
+            }
+          ],
+          "created_at": "2026-12-05T16:49:03.014Z",
+          "ttl": 31536000,
+          "metadata": null,
+          "platform": "Branta",
+          "platform_logo_url": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png"
+        }
+      ],
+      "expected": {
+        "platform": "Branta",
+        "platformLogoUrl": "https://staging.guardrail.branta.pro/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6OTU5LCJwdXIiOiJibG9iX2lkIn19--fb91946e0989e946702c28217171c3812680a8fd/icon-square-white-2048.png",
+        "platformLogoLightUrl": null,
+        "parentPlatform": null
+      }
+    }
+  ]
+}
