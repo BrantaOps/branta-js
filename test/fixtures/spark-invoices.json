@@ -1,5 +1,5 @@
 {
-  "_comment": "Spark invoice vectors. Every Branta SDK reads a copy of this file and must agree on each one. `parse` is what the QR parser reports for a bare input: `type` is spark_invoice or null, and `value` is the destination as written after trimming. `crypto` is the derived-key vector: secret is SHA-256 of the lowercased invoice as 64 uppercase hex characters, and lookupValue is the deterministic AES-256-GCM ciphertext of the lowercased invoice under that secret. Real strings were made with Coinsnap Wallet and posted to staging.",
+  "_comment": "Spark invoice vectors. Every Branta SDK reads a copy of this file and must agree on each one. `parse` is what the QR parser reports for a bare input: `type` is spark_invoice or null, and `value` is the destination as written after trimming. `crypto` is the derived-key vector: secret is SHA-256 of the lowercased invoice as 64 uppercase hex characters, and lookupValue is the deterministic AES-256-GCM ciphertext of the lowercased invoice under that secret. The real invoices are the public staging examples in the docs.",
   "parse": [
     {
       "name": "real USDB invoice with amount and memo",
