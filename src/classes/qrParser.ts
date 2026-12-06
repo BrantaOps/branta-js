@@ -1,5 +1,5 @@
 import { DestinationType, evmTokenType, solanaTokenType, tonTokenType, tronTokenType } from '../enums/destinationType.js';
-import { getDerivedKeyType, isArk, isBolt11, isSilentPayment } from '../extensions/brantaExtensions.js';
+import { getDerivedKeyType, isArk, isBolt11, isSilentPayment, isSparkInvoice } from '../extensions/brantaExtensions.js';
 
 export interface QrDestination {
   value: string;
@@ -44,6 +44,7 @@ const detectDestinationType = (value: string): DestinationType | undefined => {
   if (isBolt11(value)) return DestinationType.Bolt11;
   if (isArk(value)) return DestinationType.ArkAddress;
   if (isSilentPayment(value)) return DestinationType.SilentPayment;
+  if (isSparkInvoice(value)) return DestinationType.SparkInvoice;
   if (
     value.startsWith('1') ||
     value.startsWith('3') ||
