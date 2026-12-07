@@ -288,6 +288,24 @@ describe('QRParser', () => {
     expect(legacy.onChainEncryptionText).toBeUndefined();
   });
 
+  describe('Spark invoices', () => {
+    type ParseVector = { name: string; input: string; type: string | null; value: string };
+    // Shared by every Branta SDK. Each SDK keeps a copy and must agree on every vector.
+    const { parse } = JSON.parse(
+      readFileSync(join(process.cwd(), 'test/fixtures/spark-invoices.json'), 'utf8'),
+    ) as { parse: ParseVector[] };
+
+    test.each(parse)('qrParser_spark_$name', (vector) => {
+      const result = new QRParser(vector.input);
+
+      expect(result.destination).toBe(vector.value);
+      expect(result.destinationType ?? null).toBe(vector.type);
+      // A Spark invoice is looked up from the value. It carries no Branta params and no secret-key address.
+      expect(result.expectedSecretKeyTypes).toBeUndefined();
+      expect(result.hasBrantaParams()).toBe(false);
+    });
+  });
+
   describe('native ETH', () => {
     type Vector = { name: string; uri: string; bound: boolean; address?: string; id?: string | null; secret?: string | null };
     // Shared by every Branta SDK. Each SDK keeps a copy and must agree on every vector.

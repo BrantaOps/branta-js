@@ -191,6 +191,12 @@ const derivedKeyRails: DerivedKeyRail[] = [
     type: DestinationType.SilentPayment,
     value: () => `sp1qqroundtrip${uniq()}`,
   },
+  {
+    kind: 'derived',
+    type: DestinationType.SparkInvoice,
+    // Long enough to be an invoice, with only Bech32 characters. `b`, `i`, `o`, and `1` are not in the set.
+    value: () => `spark1${'q'.repeat(100)}${uniq().replace(/[bio1]/g, 'q')}`,
+  },
 ];
 
 const secretKeyUri = (

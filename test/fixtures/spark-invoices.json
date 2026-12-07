@@ -1,0 +1,151 @@
+{
+  "_comment": "Spark invoice vectors. Every Branta SDK reads a copy of this file and must agree on each one. `parse` is what the QR parser reports for a bare input: `type` is spark_invoice or null, and `value` is the destination as written after trimming. `crypto` is the derived-key vector: secret is SHA-256 of the lowercased invoice as 64 uppercase hex characters, and lookupValue is the deterministic AES-256-GCM ciphertext of the lowercased invoice under that secret. The real invoices are the public staging examples in the docs.",
+  "parse": [
+    {
+      "name": "real USDB invoice with amount and memo",
+      "input": "spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzf2ssqgjzqq6yjrrzlq8q54wj53nhqakktjz5r2ev4kxcmmhypmk7unvvssr5psgelzd9kqxrg5q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egfqgqta0pqp5sqvrjekqrz3wket4dtskkx6dh6cqea7zmqhnej0yfn9ja0ak3cnh4cct87xns376p3ecu86tulkzd2yp5d25mmwvvzk44m790nrkfvpvwrd8jv",
+      "type": "spark_invoice",
+      "value": "spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzf2ssqgjzqq6yjrrzlq8q54wj53nhqakktjz5r2ev4kxcmmhypmk7unvvssr5psgelzd9kqxrg5q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egfqgqta0pqp5sqvrjekqrz3wket4dtskkx6dh6cqea7zmqhnej0yfn9ja0ak3cnh4cct87xns376p3ecu86tulkzd2yp5d25mmwvvzk44m790nrkfvpvwrd8jv"
+    },
+    {
+      "name": "real USDB invoice with no amount",
+      "input": "spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzfqqsqgjzqq6yjrzk8whlya4l6yvwzkw8vwn5psgkhzd9kqxrg3q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egdyqwnp4fddavg0gejczdu78jy42errvzetyjgau4l745uzdfgn3vlf7g22gjese5y4sret9g8y6hrtw69kcs4gcxsyrmlma067h23am2nqf4t9jh",
+      "type": "spark_invoice",
+      "value": "spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzfqqsqgjzqq6yjrzk8whlya4l6yvwzkw8vwn5psgkhzd9kqxrg3q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egdyqwnp4fddavg0gejczdu78jy42errvzetyjgau4l745uzdfgn3vlf7g22gjese5y4sret9g8y6hrtw69kcs4gcxsyrmlma067h23am2nqf4t9jh"
+    },
+    {
+      "name": "uppercase invoice (QR alphanumeric mode), kept as written",
+      "input": "SPARK1PGSSYNWNUAJY2R67VWXC9UUR5ZX5L6RNPX2K6MKK5NZDMXX35FVE2U5GZF2SSQGJZQQ6YJRRZLQ8Q54WJ53NHQAKKTJZ5R2EV4KXCMMHYPMK7UNVVSSR5PSGELZD9KQXRG5Q5GPJQMYNKF9Y6X82R8G2NGSNYP9093L8FFK3D36NTNZAX0K2FTG7EGFQGQTA0PQP5SQVRJEKQRZ3WKET4DTSKKX6DH6CQEA7ZMQHNEJ0YFN9JA0AK3CNH4CCT87XNS376P3ECU86TULKZD2YP5D25MMWVVZK44M790NRKFVPVWRD8JV",
+      "type": "spark_invoice",
+      "value": "SPARK1PGSSYNWNUAJY2R67VWXC9UUR5ZX5L6RNPX2K6MKK5NZDMXX35FVE2U5GZF2SSQGJZQQ6YJRRZLQ8Q54WJ53NHQAKKTJZ5R2EV4KXCMMHYPMK7UNVVSSR5PSGELZD9KQXRG5Q5GPJQMYNKF9Y6X82R8G2NGSNYP9093L8FFK3D36NTNZAX0K2FTG7EGFQGQTA0PQP5SQVRJEKQRZ3WKET4DTSKKX6DH6CQEA7ZMQHNEJ0YFN9JA0AK3CNH4CCT87XNS376P3ECU86TULKZD2YP5D25MMWVVZK44M790NRKFVPVWRD8JV"
+    },
+    {
+      "name": "mixed-case invoice, kept as written",
+      "input": "SpArK1PgSsYnWnUaJy2r67VwXc9uUr5zX5L6RnPx2k6mKk5nZdMxX35fVe2u5gZf2sSqGjZqQ6YjRrZlQ8Q54wJ53nHqAkKtJz5r2eV4KxCmMhYpMk7uNvVsSr5pSgElZd9kQxRg5q5gPjQmYnKf9y6x82R8G2NgSnYp9093L8FfK3D36nTnZaX0K2FtG7EgFqGqTa0pQp5sQvRjEkQrZ3WkEt4dTsKkX6Dh6cQeA7ZmQhNeJ0YfN9Ja0aK3CnH4CcT87xNs376p3eCu86TuLkZd2yP5D25mMwVvZk44M790NrKfVpVwRd8jV",
+      "type": "spark_invoice",
+      "value": "SpArK1PgSsYnWnUaJy2r67VwXc9uUr5zX5L6RnPx2k6mKk5nZdMxX35fVe2u5gZf2sSqGjZqQ6YjRrZlQ8Q54wJ53nHqAkKtJz5r2eV4KxCmMhYpMk7uNvVsSr5pSgElZd9kQxRg5q5gPjQmYnKf9y6x82R8G2NgSnYp9093L8FfK3D36nTnZaX0K2FtG7EgFqGqTa0pQp5sQvRjEkQrZ3WkEt4dTsKkX6Dh6cQeA7ZmQhNeJ0YfN9Ja0aK3CnH4CcT87xNs376p3eCu86TuLkZd2yP5D25mMwVvZk44M790NrKfVpVwRd8jV"
+    },
+    {
+      "name": "surrounding whitespace and a newline are trimmed",
+      "input": "  spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzfqqsqgjzqq6yjrzk8whlya4l6yvwzkw8vwn5psgkhzd9kqxrg3q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egdyqwnp4fddavg0gejczdu78jy42errvzetyjgau4l745uzdfgn3vlf7g22gjese5y4sret9g8y6hrtw69kcs4gcxsyrmlma067h23am2nqf4t9jh\n",
+      "type": "spark_invoice",
+      "value": "spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzfqqsqgjzqq6yjrzk8whlya4l6yvwzkw8vwn5psgkhzd9kqxrg3q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egdyqwnp4fddavg0gejczdu78jy42errvzetyjgau4l745uzdfgn3vlf7g22gjese5y4sret9g8y6hrtw69kcs4gcxsyrmlma067h23am2nqf4t9jh"
+    },
+    {
+      "name": "mainnet prefix spark1",
+      "input": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "type": "spark_invoice",
+      "value": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    {
+      "name": "regtest prefix sparkrt1",
+      "input": "sparkrt1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "type": "spark_invoice",
+      "value": "sparkrt1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    {
+      "name": "testnet prefix sparkt1",
+      "input": "sparkt1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "type": "spark_invoice",
+      "value": "sparkt1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    {
+      "name": "signet prefix sparks1",
+      "input": "sparks1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "type": "spark_invoice",
+      "value": "sparks1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    {
+      "name": "local prefix sparkl1",
+      "input": "sparkl1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "type": "spark_invoice",
+      "value": "sparkl1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    {
+      "name": "exactly 101 characters is an invoice",
+      "input": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "type": "spark_invoice",
+      "value": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    {
+      "name": "exactly 100 characters is not an invoice",
+      "input": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "type": null,
+      "value": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    {
+      "name": "Spark address from the Spark docs (68 characters)",
+      "input": "spark1pgssyuuuhnrrdjswal5c3s3rafw9w3y5dd4cjy3duxlf7hjzkp0rqx6dj6mrhu",
+      "type": null,
+      "value": "spark1pgssyuuuhnrrdjswal5c3s3rafw9w3y5dd4cjy3duxlf7hjzkp0rqx6dj6mrhu"
+    },
+    {
+      "name": "regtest Spark address (70 characters)",
+      "input": "sparkrt1pgssyuuuhnrrdjswal5c3s3rafw9w3y5dd4cjy3duxlf7hjzkp0rqx6dj6mrhu",
+      "type": null,
+      "value": "sparkrt1pgssyuuuhnrrdjswal5c3s3rafw9w3y5dd4cjy3duxlf7hjzkp0rqx6dj6mrhu"
+    },
+    {
+      "name": "a character outside the Bech32 set (b) is not an invoice",
+      "input": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqb",
+      "type": null,
+      "value": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqb"
+    },
+    {
+      "name": "a character outside the Bech32 set (i) is not an invoice",
+      "input": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqi",
+      "type": null,
+      "value": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqi"
+    },
+    {
+      "name": "a character outside the Bech32 set (o) is not an invoice",
+      "input": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo",
+      "type": null,
+      "value": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo"
+    },
+    {
+      "name": "a second 1 after the separator is not an invoice",
+      "input": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq1",
+      "type": null,
+      "value": "spark1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq1"
+    },
+    {
+      "name": "an unlisted prefix (sparkx1) is not an invoice",
+      "input": "sparkx1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "type": null,
+      "value": "sparkx1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    {
+      "name": "a prefix without the 1 separator is not an invoice",
+      "input": "sparkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+      "type": null,
+      "value": "sparkqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    },
+    {
+      "name": "spark: URI around an invoice is not looked up",
+      "input": "spark:spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzf2ssqgjzqq6yjrrzlq8q54wj53nhqakktjz5r2ev4kxcmmhypmk7unvvssr5psgelzd9kqxrg5q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egfqgqta0pqp5sqvrjekqrz3wket4dtskkx6dh6cqea7zmqhnej0yfn9ja0ak3cnh4cct87xns376p3ecu86tulkzd2yp5d25mmwvvzk44m790nrkfvpvwrd8jv",
+      "type": null,
+      "value": "spark:spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzf2ssqgjzqq6yjrrzlq8q54wj53nhqakktjz5r2ev4kxcmmhypmk7unvvssr5psgelzd9kqxrg5q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egfqgqta0pqp5sqvrjekqrz3wket4dtskkx6dh6cqea7zmqhnej0yfn9ja0ak3cnh4cct87xns376p3ecu86tulkzd2yp5d25mmwvvzk44m790nrkfvpvwrd8jv"
+    },
+    {
+      "name": "empty input",
+      "input": "",
+      "type": null,
+      "value": ""
+    }
+  ],
+  "crypto": [
+    {
+      "name": "real USDB invoice with amount and memo",
+      "invoice": "spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzf2ssqgjzqq6yjrrzlq8q54wj53nhqakktjz5r2ev4kxcmmhypmk7unvvssr5psgelzd9kqxrg5q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egfqgqta0pqp5sqvrjekqrz3wket4dtskkx6dh6cqea7zmqhnej0yfn9ja0ak3cnh4cct87xns376p3ecu86tulkzd2yp5d25mmwvvzk44m790nrkfvpvwrd8jv",
+      "secret": "C47FA70AF1FAE66EB1DD8F0CEABF997BD9F8C77F014B2231BC70B624246D32F1",
+      "lookupValue": "b3bBHIKA5ndNuoidpkiESkvlU9ijEA+2CIZGnVU4bp6D9ODN7ndb1EyNYnHOMesVN9AgKLegNsCt2o2fl6XgwmHj+jk4ojVQDReAehgHottCTOWK4rfiY4o44wQZT46Ld7s8jnI7mOOx8PRRwRUXgutwNgiJ1H22L/aTh95zC9kqhlCwe1t+J+QeK0xptanOI7S6NhkesIGjpD/T6siExe0cU/lead2uVf3kvggspQYdR9Cj9tSWc2wmm6t9z7Ge9cZ0Ibwcsh3We0IG4uF06+kjSypMqLmqmYDu8bFHr2kNJNB1wOYKD1iRp30p1HVBzZAzq/UuzJGKWRJOdbXYFJ3I7/l0wRlIHiomdlHRldBsR1Bdon4EO0XcLZ1N1SEfrS4bjaZti20pR46jr3bTWvBJ6L8tfck+gsae9OJNLTbihp53B9JHlQud7rZYiRThDIucZOw="
+    },
+    {
+      "name": "real USDB invoice with no amount",
+      "invoice": "spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzfqqsqgjzqq6yjrzk8whlya4l6yvwzkw8vwn5psgkhzd9kqxrg3q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egdyqwnp4fddavg0gejczdu78jy42errvzetyjgau4l745uzdfgn3vlf7g22gjese5y4sret9g8y6hrtw69kcs4gcxsyrmlma067h23am2nqf4t9jh",
+      "secret": "61F423352539EAE160B81C1324E68ACFF85F5433A064347B45211FC916498C76",
+      "lookupValue": "DKMd9Vk21mCrA8GlO1wwBcLEf5WMGZmx7cuf84HHRNwQe+HOYQHPB5YmHRZgQdIKes/x0dVY1HUdAshCC29xiDhEEqsM9FYXvA74WR7/ey5S2IF//PglqwHNJU/PC41U6VZPkj8JHSsFzCHRQHTEBIVDqMzmWPEePM79Hyyl2b1xehd/3GEXyzHtrI6lXcJt5Fn/nv17ki7uDMcYhnuoSZzshdtVt/xoDpiW/vG6215Nk+3jiZuVz9HFjj7nB8W0m0NRD6XAANLwUTID7dJBF9jSkabiKkO+qSpmSrLM1xlVKDxF7LefrzKJeml9YhjxYIqOHw8hmDwoDBTKcrJm+ognKp6m4Tc5/3w26CKrbNrKQ3O9K331j3hCoX1wS3vZlxmXc8k/a2CuFTbgJysEuWL0fS0="
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import {
   isArk,
   isBolt11,
   isSilentPayment,
+  isSparkInvoice,
   toNormalizedHash,
   toUrlFragment,
 } from '../../src/extensions/brantaExtensions.js';
@@ -99,6 +100,36 @@ describe('BrantaExtensions', () => {
 
   test('getDerivedKeyType_returnsSilentPayment_forSilentPaymentAddress', () => {
     expect(getDerivedKeyType('sp1qqwl5p9jhz0000h5zkvlf9gfqv9dl9qjp5ggq5x3fw')).toBe(DestinationType.SilentPayment);
+  });
+
+  test('getDerivedKeyType_returnsSparkInvoice_forSparkInvoice', () => {
+    const invoice = `spark1p${'q'.repeat(150)}`;
+    expect(getDerivedKeyType(invoice)).toBe(DestinationType.SparkInvoice);
+    expect(getDerivedKeyType(invoice.toUpperCase())).toBe(DestinationType.SparkInvoice);
+  });
+
+  test('getDerivedKeyType_returnsUndefined_forSparkAddress', () => {
+    expect(getDerivedKeyType('spark1pgssyuuuhnrrdjswal5c3s3rafw9w3y5dd4cjy3duxlf7hjzkp0rqx6dj6mrhu')).toBeUndefined();
+  });
+
+  // isSparkInvoice
+
+  test('isSparkInvoice_acceptsAllFiveNetworkPrefixes', () => {
+    for (const prefix of ['spark1', 'sparkrt1', 'sparkt1', 'sparks1', 'sparkl1']) {
+      expect(isSparkInvoice(prefix + 'q'.repeat(120))).toBe(true);
+    }
+  });
+
+  test('isSparkInvoice_needsMoreThan100Characters', () => {
+    expect(isSparkInvoice('spark1' + 'q'.repeat(94))).toBe(false);
+    expect(isSparkInvoice('spark1' + 'q'.repeat(95))).toBe(true);
+  });
+
+  test('isSparkInvoice_rejectsCharactersOutsideBech32AndUnlistedPrefixes', () => {
+    expect(isSparkInvoice('spark1' + 'q'.repeat(120) + 'b')).toBe(false);
+    expect(isSparkInvoice('sparkx1' + 'q'.repeat(120))).toBe(false);
+    expect(isSparkInvoice('spark' + 'q'.repeat(120))).toBe(false);
+    expect(isSparkInvoice('')).toBe(false);
   });
 
   test('getDerivedKeyType_returnsUndefined_forBitcoinAddress', () => {

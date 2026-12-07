@@ -48,11 +48,24 @@ export function isSilentPayment(value: string): boolean {
   return lower.startsWith('sp1') || lower.startsWith('tsp1');
 }
 
-/** bolt11, Ark, and silent payments encrypt with a key derived from the value. */
+// One of the five Spark network prefixes, then only Bech32 characters. Letter case is ignored. Checksum and signature
+// are the wallet's job, so they are not checked here.
+const SPARK_INVOICE = /^spark(?:rt|t|s|l)?1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]+$/i;
+
+// A Spark address is 68 to 70 characters and has no signature. The shortest signed invoice is well over 150.
+const SPARK_INVOICE_MIN_LENGTH = 101;
+
+/** A signed Spark invoice (sats or a Spark token). A Spark address, which is only an identity key, is not one. */
+export function isSparkInvoice(value: string): boolean {
+  return value.length >= SPARK_INVOICE_MIN_LENGTH && SPARK_INVOICE.test(value);
+}
+
+/** bolt11, Ark, silent payments, and Spark invoices encrypt with a key derived from the value. */
 export function getDerivedKeyType(value: string): DestinationType | undefined {
   if (isBolt11(value)) return DestinationType.Bolt11;
   if (isArk(value)) return DestinationType.ArkAddress;
   if (isSilentPayment(value)) return DestinationType.SilentPayment;
+  if (isSparkInvoice(value)) return DestinationType.SparkInvoice;
   return undefined;
 }
 

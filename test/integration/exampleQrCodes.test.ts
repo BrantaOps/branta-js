@@ -80,6 +80,10 @@ describeLive('Staging', () => {
   const ark = 'ark1qztwuhx7vpytv4dcfeqjsepx3kxstnarelmry2smrfdgt2dv87fas7gtqkk';
   const silentPayment =
     'sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv';
+  // The docs example expires 2027-12-06. A Spark address is only an identity key, so it is never looked up.
+  const sparkInvoice =
+    'spark1pgssynwnuajy2r67vwxc9uur5zx5l6rnpx2k6mkk5nzdmxx35fve2u5gzf2ssqgjzqq6yjrrzlq8q54wj53nhqakktjz5r2ev4kxcmmhypmk7unvvssr5psgelzd9kqxrg5q5gpjqmynkf9y6x82r8g2ngsnyp9093l8ffk3d36ntnzax0k2ftg7egfqgqta0pqp5sqvrjekqrz3wket4dtskkx6dh6cqea7zmqhnej0yfn9ja0ak3cnh4cct87xns376p3ecu86tulkzd2yp5d25mmwvvzk44m790nrkfvpvwrd8jv';
+  const sparkAddress = 'spark1pgssyuuuhnrrdjswal5c3s3rafw9w3y5dd4cjy3duxlf7hjzkp0rqx6dj6mrhu';
   const brantaUnified =
     'bitcoin:bc1q6745z6cy3u0k9nprurh3x804c4r7u3u8vxca2n?lightning=lnbc10u1p4w23tzpp5s6jc8gvun27un7g7q9kmh2vak78r83766heesd9fepa5s56hrpsqdqhgfexzmn5vys8xarpva5kuecxq97zvuqsp5gt4k9wwdgf85g066a05zrnlkh3jc2ng3mh9mw6yw7z03l4kmqzys9qypsqqcqpf7pk6xjfksy8sqhv24es2qgtp0e88wvt2gdv2zceealhjwh0memhzktgnfhdvzc9a6kt74w5jf5c8v9t20k38snawrgngr0sjw9a58fqqn9lwtq&branta_id=NxkrlFgIvGg6f8YZmFAf8qTUza8nXfn%2Bb9H3W7czFAo5Lp4cSpgRSmJgx7P9vaOYu7lkP6XXKvTshQfkXxxRrxJ%2BE7zdpA%3D%3D&branta_secret=6acf2637-511a-4b89-ba2c-f5914d7e669c';
   const notFound = 'bitcoin:bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
@@ -107,6 +111,24 @@ describeLive('Staging', () => {
   test('silent payment returns payment', async () => {
     const result = await service.verify(silentPayment);
     expect(result.status).toBe(VerifyStatus.Match);
+  }, 15000);
+
+  test('spark invoice returns payment', async () => {
+    const result = await service.verify(sparkInvoice);
+    expect(result.status).toBe(VerifyStatus.Match);
+    if (result.status !== VerifyStatus.Match) return;
+    expect(result.matchedDestinations.map((d) => d.type)).toEqual([DestinationType.SparkInvoice]);
+    expect(result.matchedDestinations[0]!.value).toBe(sparkInvoice);
+  }, 15000);
+
+  test('uppercase spark invoice returns payment', async () => {
+    const result = await service.verify(sparkInvoice.toUpperCase());
+    expect(result.status).toBe(VerifyStatus.Match);
+  }, 15000);
+
+  test('spark address returns empty', async () => {
+    const result = await service.verify(sparkAddress);
+    expect(result.status).toBe(VerifyStatus.Unknown);
   }, 15000);
 
   test('branta unified returns payment', async () => {
