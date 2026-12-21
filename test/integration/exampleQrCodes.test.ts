@@ -162,7 +162,7 @@ describeLive('Staging brands', () => {
   test('brand with a logo is the main card, with Branta as the parent', async () => {
     const payment = onlyPayment(await service.verify(withLogo));
     expect(payment.platform).toBe('Acme Coffee');
-    expect(payment.platformLogoUrl).toMatch(/^https:\/\/staging\.guardrail\.branta\.pro\//);
+    expect(payment.platformLogoUrl).toMatch(/^https:\/\/api\.staging\.branta\.pro\//);
     expect(payment.platformLogoLightUrl).toBeUndefined();
     expect(payment.parentPlatform?.name).toBe('Branta');
   }, 15000);

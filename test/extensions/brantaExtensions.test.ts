@@ -19,11 +19,11 @@ describe('BrantaExtensions', () => {
   });
 
   test('getUrl_production', () => {
-    expect(getUrl(BrantaEnvironment.Production)).toBe('https://guardrail.branta.pro');
+    expect(getUrl(BrantaEnvironment.Production)).toBe('https://api.branta.pro');
   });
 
   test('getUrl_staging', () => {
-    expect(getUrl(BrantaEnvironment.Staging)).toBe('https://staging.guardrail.branta.pro');
+    expect(getUrl(BrantaEnvironment.Staging)).toBe('https://api.staging.branta.pro');
   });
 
   // isBolt11
