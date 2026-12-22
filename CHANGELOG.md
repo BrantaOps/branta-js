@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-21
+
+Upgrading from 4.x: see [Upgrading from 4.x](README.md#upgrading-from-4x).
+
 ### Fixed
 - `package.json` `exports` listed `import` before `types`. Conditions match in order, so TypeScript with `moduleResolution` `node16`, `nodenext`, or `bundler` could resolve the JavaScript entry first. `types` now comes first. Nothing else about the package entry changes.
 
