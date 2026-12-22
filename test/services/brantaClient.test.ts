@@ -137,6 +137,15 @@ describe('BrantaClient.getPayments HTTP errors', () => {
     expect(HTTP_TIMEOUT_MS).toBe(30_000);
   });
 
+  test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648])('rejects an unusable timeout: %s', (timeoutMs) => {
+    expect(() => new BrantaClient(options, undefined, undefined, timeoutMs)).toThrow(/timeoutMs must be/);
+  });
+
+  test('accepts the smallest and largest timeouts', () => {
+    expect(() => new BrantaClient(options, undefined, undefined, 1)).not.toThrow();
+    expect(() => new BrantaClient(options, undefined, undefined, 2_147_483_647)).not.toThrow();
+  });
+
   test('SDK timeout on GET is IncompleteError', async () => {
     const fakeFetch = jest.fn((_url: RequestInfo | URL, init?: RequestInit) => {
       return new Promise<Response>((_resolve, reject) => {
@@ -415,5 +424,34 @@ describe('API key and environment', () => {
     const { client } = clientFor(BrantaEnvironment.Production, `branta_staging_${hex}`);
 
     await expect(client.getPayments('value')).resolves.toEqual([]);
+  });
+});
+
+describe('BrantaService timeoutMs', () => {
+  const neverAnswers = (): typeof fetch =>
+    jest.fn((_url: RequestInfo | URL, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const err = new Error('aborted');
+          err.name = 'AbortError';
+          reject(err);
+        });
+      });
+    }) as unknown as typeof fetch;
+
+  test('a short timeoutMs makes a stalled lookup incomplete', async () => {
+    const service = new BrantaService({
+      environment: BrantaEnvironment.Localhost,
+      fetchImpl: neverAnswers(),
+      timeoutMs: 20,
+    });
+
+    const result = await service.verify('lnbc100n1ptest');
+
+    expect(result.status).toBe(VerifyStatus.Incomplete);
+  });
+
+  test('a bad timeoutMs is rejected when the service is created', () => {
+    expect(() => new BrantaService({ environment: BrantaEnvironment.Localhost, timeoutMs: 0 })).toThrow(/timeoutMs must be/);
   });
 });

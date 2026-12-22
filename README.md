@@ -40,6 +40,8 @@ What to show for each status: [Send](https://developer.branta.pro/setup/send). W
 
 A missing crypto implementation throws `crypto_unavailable`.
 
+Each HTTP call stops waiting after 30 seconds. Set `timeoutMs` (milliseconds) in the `BrantaService` options to change that. A lookup that times out is `incomplete`. `addPayment` that times out throws.
+
 ## Receive
 
 Hold the API key server-side. New keys start with `branta_live_` (production) or `branta_staging_` (staging). If the key's prefix does not match the `environment` you set, `addPayment` throws `api_key_wrong_environment` before sending anything, and `isApiKeyValid` returns `false`. Keys issued before prefixes existed have none and are not checked.
