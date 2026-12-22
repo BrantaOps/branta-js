@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- `BrantaEnvironment.Production` and `BrantaEnvironment.Staging` now point at the API hostnames, `https://api.branta.pro` and `https://api.staging.branta.pro`, instead of `guardrail.branta.pro` and `staging.guardrail.branta.pro`. The API is the same, so nothing changes for callers except the host that `verifyUrl` and hosted logo URLs carry. If you sign requests with HMAC yourself, sign the host you send to. The old hosts keep serving the API, so an older SDK version keeps working.
+
 ## [4.8.0] - 2026-12-07
 
 ### Added
