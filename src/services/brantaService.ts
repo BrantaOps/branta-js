@@ -102,6 +102,11 @@ export interface BrantaServiceOptions extends BrantaApiOptions {
   environment: BrantaEnvironment;
   crypto?: BrantaCryptoProvider;
   fetchImpl?: typeof fetch;
+  /**
+   * Wall-clock limit for each HTTP call (verify, addPayment, health check), in milliseconds.
+   * Default 30000. A lookup that times out is `incomplete`. A post that times out throws.
+   */
+  timeoutMs?: number;
 }
 
 interface BrantaServiceDependencies {
@@ -120,7 +125,7 @@ export class BrantaService implements IBrantaService {
   constructor(options: BrantaServiceOptions, deps: BrantaServiceDependencies = {}) {
     this.defaultOptions = options;
     this.crypto = options.crypto;
-    this.client = deps.client ?? new BrantaClient(this.defaultOptions, options.fetchImpl, this.crypto);
+    this.client = deps.client ?? new BrantaClient(this.defaultOptions, options.fetchImpl, this.crypto, options.timeoutMs);
     this.aesEncryption = deps.aesEncryption ?? new AesEncryptionService(this.crypto);
     this.secretGenerator = deps.secretGenerator ?? new GuidSecretGenerator(this.crypto);
   }

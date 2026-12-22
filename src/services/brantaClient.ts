@@ -34,6 +34,9 @@ type FetchImpl = typeof fetch;
 /** Default wall-clock timeout for every HTTP call (GET, POST, health-check). */
 export const HTTP_TIMEOUT_MS = 30_000;
 
+// setTimeout runs a longer delay immediately, which would time every call out at once.
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
 export class BrantaClient implements IBrantaClient {
   private readonly defaultOptions?: BrantaApiOptions;
   private readonly fetchImpl: FetchImpl;
@@ -46,6 +49,9 @@ export class BrantaClient implements IBrantaClient {
     crypto?: BrantaCryptoProvider,
     timeoutMs: number = HTTP_TIMEOUT_MS,
   ) {
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMEOUT_MS) {
+      throw new Error(`Branta: timeoutMs must be a number of milliseconds from 1 to ${MAX_TIMEOUT_MS}.`);
+    }
     if (defaultOptions !== undefined) this.defaultOptions = defaultOptions;
     this.fetchImpl = fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.crypto = crypto;

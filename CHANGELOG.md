@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `package.json` `exports` listed `import` before `types`. Conditions match in order, so TypeScript with `moduleResolution` `node16`, `nodenext`, or `bundler` could resolve the JavaScript entry first. `types` now comes first. Nothing else about the package entry changes.
 
 ### Added
+- `BrantaServiceOptions.timeoutMs` sets the wall-clock limit for each HTTP call, in milliseconds. The default is still 30000. A lookup that times out is `incomplete`, and `addPayment` that times out throws, as before. A value that is not a number from 1 to 2147483647 makes the constructor throw.
 - The SDK checks the API key's environment prefix (`branta_live_`, `branta_staging_`, `branta_dev_`) against the configured `environment`. A mismatch makes `addPayment` throw `BrantaPaymentException` with the new reason `BrantaPaymentExceptionReason.ApiKeyWrongEnvironment` (`api_key_wrong_environment`) before any request, and `isApiKeyValid` return `false` without a request. The message names both environments and never contains the key. Keys with no recognized prefix, which are all keys issued before prefixes existed, are not checked. `verify` does not use a key and is unchanged.
 
 ### Changed
