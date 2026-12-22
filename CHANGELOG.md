@@ -6,12 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Removed
-- **Breaking:** `PaymentBuilder.setChildPlatform` and `Payment.childPlatform`, deprecated since `brand` was added in 4.5.0. Use `setBrand` and `Payment.brand`.
-- The SDK no longer reads `child_platform` from a response. Only `brand` is read. A response that still carries `child_platform` has it ignored, so it is not exposed on `Payment` and its logo URLs are not checked. The SDK has not sent `child_platform` since 4.5.0.
+### Added
+- The SDK checks the API key's environment prefix (`branta_live_`, `branta_staging_`, `branta_dev_`) against the configured `environment`. A mismatch makes `addPayment` throw `BrantaPaymentException` with the new reason `BrantaPaymentExceptionReason.ApiKeyWrongEnvironment` (`api_key_wrong_environment`) before any request, and `isApiKeyValid` return `false` without a request. The message names both environments and never contains the key. Keys with no recognized prefix, which are all keys issued before prefixes existed, are not checked. `verify` does not use a key and is unchanged.
 
 ### Changed
 - `BrantaEnvironment.Production` and `BrantaEnvironment.Staging` now point at the API hostnames, `https://api.branta.pro` and `https://api.staging.branta.pro`, instead of `guardrail.branta.pro` and `staging.guardrail.branta.pro`. The API is the same, so nothing changes for callers except the host that `verifyUrl` and hosted logo URLs carry. If you sign requests with HMAC yourself, sign the host you send to. The old hosts keep serving the API, so an older SDK version keeps working.
+
+### Removed
+- **Breaking:** `PaymentBuilder.setChildPlatform` and `Payment.childPlatform`, deprecated since `brand` was added in 4.5.0. Use `setBrand` and `Payment.brand`.
+- The SDK no longer reads `child_platform` from a response. Only `brand` is read. A response that still carries `child_platform` has it ignored, so it is not exposed on `Payment` and its logo URLs are not checked. The SDK has not sent `child_platform` since 4.5.0.
 
 ## [4.8.0] - 2026-12-07
 

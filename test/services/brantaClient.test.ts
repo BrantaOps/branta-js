@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 import { BrantaApiOptions } from '../../src/classes/brantaApiOptions.js';
 import { BrantaEnvironment } from '../../src/enums/brantaEnvironment.js';
-import { BrantaPaymentException } from '../../src/exceptions/brantaPaymentException.js';
+import { BrantaPaymentException, BrantaPaymentExceptionReason } from '../../src/exceptions/brantaPaymentException.js';
 import { IncompleteError } from '../../src/exceptions/incompleteError.js';
 import { VerifyStatus } from '../../src/models/verifyResult.js';
 import { BrantaClient, HTTP_TIMEOUT_MS } from '../../src/services/brantaClient.js';
@@ -338,5 +338,82 @@ describe('POST body brand', () => {
     expect(bodies).toHaveLength(1);
     expect(bodies[0]!['brand']).toEqual({ name: 'Acme' });
     expect(bodies[0]!).not.toHaveProperty('child_platform');
+  });
+});
+
+describe('API key and environment', () => {
+  const hex = 'b'.repeat(64);
+  const payment = { destinations: [{ value: 'test-destination' }] };
+  const clientFor = (
+    environment: BrantaEnvironment,
+    apiKey: string,
+  ): { client: BrantaClient; fetchImpl: ReturnType<typeof jest.fn> } => {
+    const fetchImpl = jest.fn(async () => ({ ok: true, status: 200, text: async () => '' }));
+    return { client: new BrantaClient({ environment, apiKey }, fetchImpl as unknown as typeof fetch), fetchImpl };
+  };
+
+  test('postPayment_stagingKeyOnProduction_throwsWithReasonAndSendsNothing', async () => {
+    const { client, fetchImpl } = clientFor(BrantaEnvironment.Production, `branta_staging_${hex}`);
+
+    await expect(client.postPayment(payment)).rejects.toMatchObject({
+      name: 'BrantaPaymentException',
+      reason: BrantaPaymentExceptionReason.ApiKeyWrongEnvironment,
+      message: expect.stringContaining('issued for Staging but the SDK is set to Production') as unknown,
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  test('postPayment_theErrorNeverContainsTheKey', async () => {
+    const key = `branta_live_${hex}`;
+    const { client } = clientFor(BrantaEnvironment.Staging, key);
+
+    const error = (await client.postPayment(payment).catch((e: unknown) => e)) as BrantaPaymentException;
+
+    expect(error).toBeInstanceOf(BrantaPaymentException);
+    expect(error.message).not.toContain(hex);
+  });
+
+  test('postPayment_perCallEnvironmentOverride_isChecked', async () => {
+    const { client, fetchImpl } = clientFor(BrantaEnvironment.Production, `branta_live_${hex}`);
+
+    await expect(client.postPayment(payment, { environment: BrantaEnvironment.Staging })).rejects.toMatchObject({
+      reason: BrantaPaymentExceptionReason.ApiKeyWrongEnvironment,
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  test('postPayment_matchingKeyAndKeyWithoutPrefix_aresent', async () => {
+    for (const [environment, key] of [
+      [BrantaEnvironment.Production, `branta_live_${hex}`],
+      [BrantaEnvironment.Staging, `branta_staging_${hex}`],
+      [BrantaEnvironment.Localhost, `branta_dev_${hex}`],
+      [BrantaEnvironment.Production, hex],
+    ] as const) {
+      const { client, fetchImpl } = clientFor(environment, key);
+
+      await client.postPayment(payment);
+
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  test('isApiKeyValid_keyForAnotherEnvironment_isFalseWithoutARequest', async () => {
+    const { client, fetchImpl } = clientFor(BrantaEnvironment.Production, `branta_staging_${hex}`);
+
+    expect(await client.isApiKeyValid()).toBe(false);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  test('isApiKeyValid_matchingKey_asksTheServer', async () => {
+    const { client, fetchImpl } = clientFor(BrantaEnvironment.Production, `branta_live_${hex}`);
+
+    expect(await client.isApiKeyValid()).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test('verifyLookup_doesNotNeedOrCheckAKey', async () => {
+    const { client } = clientFor(BrantaEnvironment.Production, `branta_staging_${hex}`);
+
+    await expect(client.getPayments('value')).resolves.toEqual([]);
   });
 });
