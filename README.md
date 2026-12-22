@@ -139,4 +139,15 @@ const service = new BrantaService({
 });
 ```
 
+## Upgrading from 4.x
+
+5.0 has four breaking changes. Nothing else in the public API changed, and the wire format is the same.
+
+1. **Node 20 or newer.** `package.json` now sets `engines.node` to `>=20`. npm warns on an older Node, and fails if `engine-strict` is on.
+2. **`childPlatform` is gone.** Replace `setChildPlatform(...)` with `setBrand(...)`, and read `Payment.brand` instead of `Payment.childPlatform`. The SDK no longer reads `child_platform` from a response.
+3. **New API hosts.** `BrantaEnvironment.Production` and `Staging` now use `https://api.branta.pro` and `https://api.staging.branta.pro`. If you allow-list outbound hosts, add them. If you sign requests yourself, sign the host you send to. `verifyUrl` and hosted logo URLs carry the new host. The old hosts keep serving the API.
+4. **API keys are checked against the environment.** A key that starts with `branta_live_`, `branta_staging_` or `branta_dev_` must match the `environment` you set. A mismatch makes `addPayment` throw `api_key_wrong_environment` and `isApiKeyValid` return `false`, with no request sent. Keys without a prefix are not checked. Use a production key with `Production` and a staging key with `Staging`.
+
+New and optional: `timeoutMs` in the `BrantaService` options, and `types` now comes first in `exports`.
+
 [Changelog](CHANGELOG.md)
