@@ -38,9 +38,6 @@ export const destinationFromApi = (raw: Record<string, unknown>): Destination =>
   return destination;
 };
 
-/** `brand` if set, otherwise the deprecated `childPlatform`. */
-export const effectiveBrand = (payment: Payment): Platform | undefined => payment.brand ?? payment.childPlatform;
-
 export const paymentToApi = (payment: Payment): Record<string, unknown> => {
   const result: Record<string, unknown> = {
     destinations: payment.destinations.map(destinationToApi),
@@ -51,7 +48,7 @@ export const paymentToApi = (payment: Payment): Record<string, unknown> => {
   if (payment.platform !== undefined) result['platform'] = payment.platform;
   if (payment.platformLogoUrl !== undefined) result['platform_logo_url'] = payment.platformLogoUrl;
   if (payment.platformLogoLightUrl !== undefined) result['platform_logo_light_url'] = payment.platformLogoLightUrl;
-  const brand = effectiveBrand(payment);
+  const brand = payment.brand;
   if (brand !== undefined) {
     const b: Record<string, unknown> = {};
     if (brand.name !== undefined) b['name'] = brand.name;
@@ -87,8 +84,7 @@ export const paymentFromApi = (raw: Record<string, unknown>): Payment => {
     }
     payment.parentPlatform = parentPlatform;
   }
-  // `brand` wins over the deprecated `child_platform` alias. Mirror it into the deprecated field.
-  const rawBrand = raw['brand'] ?? raw['child_platform'];
+  const rawBrand = raw['brand'];
   if (rawBrand !== undefined && rawBrand !== null) {
     const bp = rawBrand as Record<string, unknown>;
     const brand: Platform = {};
@@ -98,7 +94,6 @@ export const paymentFromApi = (raw: Record<string, unknown>): Payment => {
       brand.logoLightUrl = String(bp['logo_light_url']);
     }
     payment.brand = brand;
-    payment.childPlatform = { ...brand };
   }
   return payment;
 };

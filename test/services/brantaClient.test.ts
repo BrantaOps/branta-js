@@ -69,21 +69,15 @@ describe('BrantaClient.getPayments logo url validation', () => {
     await expect(client.getPayments('value')).rejects.toThrow(/parentPlatform\.logoLightUrl/);
   });
 
-  test('catches mismatched brand.logoUrl', async () => {
-    const client = clientWithResponse([{ destinations, child_platform: { logo_url: `${OtherOrigin}/logo.png` } }]);
-
-    await expect(client.getPayments('value')).rejects.toThrow(/brand\.logoUrl/);
-  });
-
   test('catches mismatched brand.logoLightUrl', async () => {
     const client = clientWithResponse([
-      { destinations, child_platform: { logo_light_url: `${OtherOrigin}/logo-light.png` } },
+      { destinations, brand: { logo_light_url: `${OtherOrigin}/logo-light.png` } },
     ]);
 
     await expect(client.getPayments('value')).rejects.toThrow(/brand\.logoLightUrl/);
   });
 
-  test('catches mismatched brand.logoUrl from the brand wire field', async () => {
+  test('catches mismatched brand.logoUrl', async () => {
     const client = clientWithResponse([{ destinations, brand: { logo_url: `${OtherOrigin}/logo.png` } }]);
 
     await expect(client.getPayments('value')).rejects.toThrow(/brand\.logoUrl/);
@@ -96,7 +90,7 @@ describe('BrantaClient.getPayments logo url validation', () => {
         platform_logo_url: `${SameOrigin}/a.png`,
         platform_logo_light_url: `${SameOrigin}/b.png`,
         parent_platform: { logo_url: `${SameOrigin}/c.png`, logo_light_url: `${SameOrigin}/d.png` },
-        child_platform: { logo_url: `${SameOrigin}/e.png` },
+        brand: { logo_url: `${SameOrigin}/e.png` },
       },
       { destinations },
     ]);
@@ -334,19 +328,16 @@ describe('POST body brand', () => {
     return { fetchImpl, bodies };
   };
 
-  test('sends brand and never child_platform, for both the new and deprecated fields', async () => {
+  test('sends brand and never child_platform', async () => {
     const { fetchImpl, bodies } = capture();
     const client = new BrantaClient(options, fetchImpl);
     const destinations = [{ value: 'test-destination' }];
 
     await client.postPayment({ destinations, brand: { name: 'Acme' } });
-    await client.postPayment({ destinations, childPlatform: { name: 'Acme' } });
 
-    expect(bodies).toHaveLength(2);
-    for (const body of bodies) {
-      expect(body['brand']).toEqual({ name: 'Acme' });
-      expect(body).not.toHaveProperty('child_platform');
-    }
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]!['brand']).toEqual({ name: 'Acme' });
+    expect(bodies[0]!).not.toHaveProperty('child_platform');
   });
 });
 

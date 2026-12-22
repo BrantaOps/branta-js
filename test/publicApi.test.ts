@@ -45,9 +45,9 @@ describe('publicApi', () => {
     }
   });
 
-  test('paymentBuilder_exposesSetBrandAndDeprecatedSetChildPlatform', () => {
+  test('paymentBuilder_exposesSetBrandAndNotTheRemovedSetChildPlatform', () => {
     const builder = new Branta.PaymentBuilder();
     expect(typeof builder.setBrand).toBe('function');
-    expect(typeof builder.setChildPlatform).toBe('function');
+    expect(builder).not.toHaveProperty('setChildPlatform');
   });
 });
