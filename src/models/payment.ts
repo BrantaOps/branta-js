@@ -12,9 +12,7 @@ export interface Payment {
   platformLogoUrl?: string;
   platformLogoLightUrl?: string;
   parentPlatform?: Platform;
-  /** The payee a shared-key platform tags the payment with. Wins over `childPlatform` when both are set. */
+  /** The payee a shared-key platform tags the payment with. */
   brand?: Platform;
-  /** @deprecated Use `brand`. */
-  childPlatform?: Platform;
   isMetadataDecrypted?: boolean;
 }
