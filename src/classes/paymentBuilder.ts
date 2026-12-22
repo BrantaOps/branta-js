@@ -47,11 +47,6 @@ export class PaymentBuilder {
     return this;
   }
 
-  /** @deprecated Use `setBrand`. */
-  setChildPlatform(name: string, logoUrl?: string, logoLightUrl?: string): this {
-    return this.setBrand(name, logoUrl, logoLightUrl);
-  }
-
   build(): Payment {
     return this.payment;
   }

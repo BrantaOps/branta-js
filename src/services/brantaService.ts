@@ -29,7 +29,7 @@ import { Destination } from '../models/destination.js';
 import { Payment } from '../models/payment.js';
 import { VerifyResult, VerifyStatus } from '../models/verifyResult.js';
 import { BrantaClient } from './brantaClient.js';
-import { effectiveBrand, foldDescriptionIntoMetadata, liftDescriptionFromMetadata } from './serialization.js';
+import { foldDescriptionIntoMetadata, liftDescriptionFromMetadata } from './serialization.js';
 
 class TamperedError extends Error {
   constructor() {
@@ -55,14 +55,11 @@ const toVerifyResult = (payments: Payment[], verifyUrl: string): VerifyResult =>
 
 // Encrypt and post this copy. A failed post must leave the caller's Payment reusable.
 const copyPayment = (payment: Payment): Payment => {
-  const brand = effectiveBrand(payment);
   return {
     ...payment,
     destinations: payment.destinations.map((destination) => ({ ...destination })),
     parentPlatform: payment.parentPlatform === undefined ? undefined : { ...payment.parentPlatform },
-    brand: brand === undefined ? undefined : { ...brand },
-    // The deprecated field mirrors `brand` on the copy so both always agree.
-    childPlatform: brand === undefined ? undefined : { ...brand },
+    brand: payment.brand === undefined ? undefined : { ...payment.brand },
   };
 };
 

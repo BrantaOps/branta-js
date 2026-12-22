@@ -169,67 +169,6 @@ describe('PaymentBuilder', () => {
     expect(api).not.toHaveProperty('child_platform');
   });
 
-  test('setChildPlatform_deprecatedAlias_writesBrand', () => {
-    const payment = new PaymentBuilder()
-      .addDestination(BitcoinAddress)
-      .setChildPlatform('Acme', 'https://example.com/logo.png', 'https://example.com/logo-light.png')
-      .build();
-
-    expect(payment.brand).toEqual({
-      name: 'Acme',
-      logoUrl: 'https://example.com/logo.png',
-      logoLightUrl: 'https://example.com/logo-light.png',
-    });
-  });
-
-  test('setChildPlatform_returnsBuilder', () => {
-    const builder = new PaymentBuilder().addDestination(BitcoinAddress);
-    const result = builder.setChildPlatform('Acme');
-
-    expect(result).toBe(builder);
-  });
-
-  test('setChildPlatform_serializesToIdenticalBrandWireBody', () => {
-    const viaBrand = new PaymentBuilder()
-      .addDestination(BitcoinAddress)
-      .setBrand('Acme', 'https://example.com/logo.png')
-      .build();
-    const viaAlias = new PaymentBuilder()
-      .addDestination(BitcoinAddress)
-      .setChildPlatform('Acme', 'https://example.com/logo.png')
-      .build();
-    // Destination ids are random; compare the brand portion of the wire body.
-    const brandOf = (p: typeof viaBrand) => paymentToApi(p)['brand'];
-
-    expect(brandOf(viaAlias)).toEqual(brandOf(viaBrand));
-    expect(paymentToApi(viaAlias)).not.toHaveProperty('child_platform');
-  });
-
-  test('paymentWithOnlyDeprecatedField_serializesAsBrand', () => {
-    const payment: Payment = {
-      destinations: [{ value: BitcoinAddress }],
-      childPlatform: { name: 'Old', logoUrl: 'https://example.com/old.png' },
-    };
-
-    const api = paymentToApi(payment);
-
-    expect(api['brand']).toEqual({ name: 'Old', logo_url: 'https://example.com/old.png' });
-    expect(api).not.toHaveProperty('child_platform');
-  });
-
-  test('paymentWithBothFields_brandWins', () => {
-    const payment: Payment = {
-      destinations: [{ value: BitcoinAddress }],
-      brand: { name: 'New' },
-      childPlatform: { name: 'Old', logoUrl: 'https://example.com/old.png' },
-    };
-
-    const api = paymentToApi(payment);
-
-    expect(api['brand']).toEqual({ name: 'New' });
-    expect(api).not.toHaveProperty('child_platform');
-  });
-
   test('noBrand_omittedFromApi', () => {
     const payment = new PaymentBuilder().addDestination(BitcoinAddress).build();
 
@@ -239,7 +178,7 @@ describe('PaymentBuilder', () => {
     expect(api).not.toHaveProperty('child_platform');
   });
 
-  test('paymentFromApi_brand_populatesBrandAndMirrorsChildPlatform', () => {
+  test('paymentFromApi_brand_populatesBrand', () => {
     const payment = paymentFromApi({
       destinations: [],
       brand: { name: 'Acme', logo_url: 'https://example.com/a.png', logo_light_url: 'https://example.com/b.png' },
@@ -247,32 +186,18 @@ describe('PaymentBuilder', () => {
     const expected = { name: 'Acme', logoUrl: 'https://example.com/a.png', logoLightUrl: 'https://example.com/b.png' };
 
     expect(payment.brand).toEqual(expected);
-    expect(payment.childPlatform).toEqual(expected);
   });
 
-  test('paymentFromApi_childPlatform_populatesBrandAndMirrorsChildPlatform', () => {
+  test('paymentFromApi_childPlatformField_isIgnored', () => {
     const payment = paymentFromApi({ destinations: [], child_platform: { name: 'Old', logo_url: 'https://example.com/o.png' } });
-    const expected = { name: 'Old', logoUrl: 'https://example.com/o.png' };
 
-    expect(payment.brand).toEqual(expected);
-    expect(payment.childPlatform).toEqual(expected);
+    expect(payment.brand).toBeUndefined();
+    expect(payment).not.toHaveProperty('childPlatform');
   });
 
-  test('paymentFromApi_both_brandWins', () => {
-    const payment = paymentFromApi({
-      destinations: [],
-      brand: { name: 'New' },
-      child_platform: { name: 'Old', logo_url: 'https://example.com/o.png' },
-    });
-
-    expect(payment.brand).toEqual({ name: 'New' });
-    expect(payment.childPlatform).toEqual({ name: 'New' });
-  });
-
-  test('paymentFromApi_neither_leavesBothUndefined', () => {
+  test('paymentFromApi_noBrand_leavesBrandUndefined', () => {
     const payment = paymentFromApi({ destinations: [] });
 
     expect(payment.brand).toBeUndefined();
-    expect(payment.childPlatform).toBeUndefined();
   });
 });

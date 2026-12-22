@@ -71,7 +71,6 @@ describe('verify of a shared-key brand lookup', () => {
 
     // A lookup carries the brand as the platform, never as a separate brand.
     expect(payment.brand).toBeUndefined();
-    expect(payment.childPlatform).toBeUndefined();
     expect(result.matchedDestinations).toHaveLength(1);
     expect(result.matchedDestinations[0]!.value).toBe('bc1qgw3dzmhnyvcswc9r0v0z0ajtp8ulm4nuyeahwr');
   });

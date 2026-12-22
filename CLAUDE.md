@@ -26,7 +26,7 @@ Invariants that break silently. Check them before you change `verify` or `addPay
 - `Destination.id` is sent as `zk_id`. `zk: true` is always sent.
 - `verify` parses first. Multi-value payloads (`branta_id` / `branta_secret`, `lightning=`, `ark=`, `sp=`) go through `QRParser` whether they came from a scan or a paste.
 - `DestinationType` is only what `addPayment` accepts. There is no `usdc_ton`. It waits on a named TON USDC jetton master.
-- `setBrand` is the builder method and `brand` is the wire field. `setChildPlatform` and `Payment.childPlatform` stay only as deprecated aliases: `setChildPlatform` delegates to `setBrand`, and an effective brand is `brand` ?? `childPlatform`. Never send `child_platform`. Parsing accepts either (`brand` wins) and mirrors the value into `childPlatform`.
+- `setBrand` is the builder method and `brand` is the wire field. `setChildPlatform`, `Payment.childPlatform`, and the `child_platform` field were removed in 5.0. Never send `child_platform`, and do not read it from a response.
 - Do not reintroduce `BrantaClientOptions`, `defaultApiKey`, `BrantaServerBaseUrl`, `QRParseException`, `Destination.zkId`, `Payment.btcPayServerPluginVersion`, or a two-argument `BrantaService` constructor.
 
 ## Package layout
