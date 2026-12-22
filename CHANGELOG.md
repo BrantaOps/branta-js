@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- `package.json` `exports` listed `import` before `types`. Conditions match in order, so TypeScript with `moduleResolution` `node16`, `nodenext`, or `bundler` could resolve the JavaScript entry first. `types` now comes first. Nothing else about the package entry changes.
+
 ### Added
 - `BrantaServiceOptions.timeoutMs` sets the wall-clock limit for each HTTP call, in milliseconds. The default is still 30000. A lookup that times out is `incomplete`, and `addPayment` that times out throws, as before. A value that is not a number from 1 to 2147483647 makes the constructor throw.
 
