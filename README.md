@@ -42,7 +42,7 @@ A missing crypto implementation throws `crypto_unavailable`.
 
 ## Receive
 
-Hold the API key server-side.
+Hold the API key server-side. New keys start with `branta_live_` (production) or `branta_staging_` (staging). If the key's prefix does not match the `environment` you set, `addPayment` throws `api_key_wrong_environment` before sending anything, and `isApiKeyValid` returns `false`. Keys issued before prefixes existed have none and are not checked.
 
 ```ts
 import {

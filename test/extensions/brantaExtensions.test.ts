@@ -2,6 +2,8 @@ import { describe, expect, test } from '@jest/globals';
 
 import { BrantaEnvironment } from '../../src/enums/brantaEnvironment.js';
 import {
+  apiKeyMatchesEnvironment,
+  getApiKeyEnvironment,
   getDerivedKeyType,
   getUrl,
   isArk,
@@ -12,6 +14,33 @@ import {
   toUrlFragment,
 } from '../../src/extensions/brantaExtensions.js';
 import { DestinationType } from '../../src/enums/destinationType.js';
+
+describe('API key environment', () => {
+  const hex = 'a'.repeat(64);
+
+  test('getApiKeyEnvironment_readsThePrefix', () => {
+    expect(getApiKeyEnvironment(`branta_live_${hex}`)).toBe(BrantaEnvironment.Production);
+    expect(getApiKeyEnvironment(`branta_staging_${hex}`)).toBe(BrantaEnvironment.Staging);
+    expect(getApiKeyEnvironment(`branta_dev_${hex}`)).toBe(BrantaEnvironment.Localhost);
+  });
+
+  test('getApiKeyEnvironment_keyWithoutAKnownPrefix_isUndefined', () => {
+    expect(getApiKeyEnvironment(hex)).toBeUndefined();
+    expect(getApiKeyEnvironment(`branta_other_${hex}`)).toBeUndefined();
+    expect(getApiKeyEnvironment('')).toBeUndefined();
+  });
+
+  test('apiKeyMatchesEnvironment_onlyRejectsAKnownPrefixForAnotherEnvironment', () => {
+    expect(apiKeyMatchesEnvironment(`branta_live_${hex}`, BrantaEnvironment.Production)).toBe(true);
+    expect(apiKeyMatchesEnvironment(`branta_live_${hex}`, BrantaEnvironment.Staging)).toBe(false);
+    expect(apiKeyMatchesEnvironment(`branta_staging_${hex}`, BrantaEnvironment.Production)).toBe(false);
+    expect(apiKeyMatchesEnvironment(`branta_dev_${hex}`, BrantaEnvironment.Production)).toBe(false);
+    // Keys issued before prefixes existed carry none, so they pass in every environment.
+    expect(apiKeyMatchesEnvironment(hex, BrantaEnvironment.Production)).toBe(true);
+    expect(apiKeyMatchesEnvironment(hex, BrantaEnvironment.Staging)).toBe(true);
+    expect(apiKeyMatchesEnvironment('test-key', BrantaEnvironment.Localhost)).toBe(true);
+  });
+});
 
 describe('BrantaExtensions', () => {
   test('getUrl_localhost', () => {

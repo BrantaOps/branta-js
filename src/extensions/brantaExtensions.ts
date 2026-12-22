@@ -29,6 +29,25 @@ export function getApiKey(defaultOptions: BrantaApiOptions | undefined, override
   return overrideOptions?.apiKey ?? defaultOptions?.apiKey;
 }
 
+// Keys are issued as <prefix><64 hex>. The prefix names the environment that issued the key. Keys issued before
+// prefixes existed have none, and are not checked.
+const API_KEY_PREFIXES: ReadonlyArray<readonly [string, BrantaEnvironment]> = [
+  ['branta_live_', BrantaEnvironment.Production],
+  ['branta_staging_', BrantaEnvironment.Staging],
+  ['branta_dev_', BrantaEnvironment.Localhost],
+];
+
+/** The environment a key was issued for, or undefined for a key with no recognized prefix. */
+export function getApiKeyEnvironment(apiKey: string): BrantaEnvironment | undefined {
+  return API_KEY_PREFIXES.find(([prefix]) => apiKey.startsWith(prefix))?.[1];
+}
+
+/** False only when the key carries a prefix for a different environment. A key with no known prefix passes. */
+export function apiKeyMatchesEnvironment(apiKey: string, environment: BrantaEnvironment): boolean {
+  const keyEnvironment = getApiKeyEnvironment(apiKey);
+  return keyEnvironment === undefined || keyEnvironment === environment;
+}
+
 export function getHmacSecret(defaultOptions: BrantaApiOptions | undefined, overrideOptions: BrantaApiOptions | undefined): string | undefined {
   return overrideOptions?.hmacSecret ?? defaultOptions?.hmacSecret;
 }

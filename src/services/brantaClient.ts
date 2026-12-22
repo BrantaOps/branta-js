@@ -1,8 +1,8 @@
 import type { BrantaCryptoProvider } from '../classes/brantaCryptoProvider.js';
 import { BrantaApiOptions } from '../classes/brantaApiOptions.js';
-import { BrantaPaymentException } from '../exceptions/brantaPaymentException.js';
+import { BrantaPaymentException, BrantaPaymentExceptionReason } from '../exceptions/brantaPaymentException.js';
 import { IncompleteError } from '../exceptions/incompleteError.js';
-import { getApiKey, getBaseUrl, getHmacSecret } from '../extensions/brantaExtensions.js';
+import { apiKeyMatchesEnvironment, getApiKey, getApiKeyEnvironment, getBaseUrl, getHmacSecret } from '../extensions/brantaExtensions.js';
 import { IBrantaClient } from '../interfaces/iBrantaClient.js';
 import { Payment } from '../models/payment.js';
 import { SDK_HEADER_VALUE } from './sdkVersion.js';
@@ -114,6 +114,8 @@ export class BrantaClient implements IBrantaClient {
 
   async isApiKeyValid(options?: BrantaApiOptions, signal?: AbortSignal): Promise<boolean> {
     const baseUrl = this.resolveBaseUrl(options);
+    // A key issued for another environment is not valid here. Skip the request.
+    if (this.wrongEnvironmentMessage(options) !== undefined) return false;
     const headers = this.buildHeaders(options, true);
 
     const response = await this.fetchWithTimeout(
@@ -172,11 +174,25 @@ export class BrantaClient implements IBrantaClient {
     return getBaseUrl(this.defaultOptions, options);
   }
 
+  /** Why the API key cannot be used in the configured environment, or undefined if it can (or there is no key). */
+  private wrongEnvironmentMessage(options: BrantaApiOptions | undefined): string | undefined {
+    const apiKey = getApiKey(this.defaultOptions, options);
+    const environment = options?.environment ?? this.defaultOptions?.environment;
+    if (apiKey === undefined || environment === undefined || apiKeyMatchesEnvironment(apiKey, environment)) {
+      return undefined;
+    }
+    return `This API key was issued for ${getApiKeyEnvironment(apiKey)} but the SDK is set to ${environment}. Use a ${environment} key, or change the environment.`;
+  }
+
   private buildHeaders(options: BrantaApiOptions | undefined, requireApiKey: boolean): Record<string, string> {
     const headers: Record<string, string> = {};
     if (requireApiKey) {
       const apiKey = getApiKey(this.defaultOptions, options);
       if (apiKey === undefined) throw new BrantaPaymentException('Unauthorized');
+      const wrongEnvironment = this.wrongEnvironmentMessage(options);
+      if (wrongEnvironment !== undefined) {
+        throw new BrantaPaymentException(wrongEnvironment, BrantaPaymentExceptionReason.ApiKeyWrongEnvironment);
+      }
       headers['Authorization'] = `Bearer ${apiKey}`;
     }
     return headers;
