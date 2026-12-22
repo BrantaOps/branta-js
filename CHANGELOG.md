@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- `package.json` now declares `engines.node` as `>=20`, which is what CI tested until now. npm warns when the installed Node is older, and fails if `engine-strict` is on. CI now runs the tests on Node 20, 22 and 24.
+
 ### Added
 - The SDK checks the API key's environment prefix (`branta_live_`, `branta_staging_`, `branta_dev_`) against the configured `environment`. A mismatch makes `addPayment` throw `BrantaPaymentException` with the new reason `BrantaPaymentExceptionReason.ApiKeyWrongEnvironment` (`api_key_wrong_environment`) before any request, and `isApiKeyValid` return `false` without a request. The message names both environments and never contains the key. Keys with no recognized prefix, which are all keys issued before prefixes existed, are not checked. `verify` does not use a key and is unchanged.
 

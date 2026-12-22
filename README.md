@@ -10,6 +10,8 @@ Status handling and parent platforms are in the [developer docs](https://develop
 npm i @branta-ops/branta
 ```
 
+Requires Node 20 or newer. The SDK uses the global `fetch` and `AbortSignal`, and the Web Crypto API (runtimes without it, such as React Native or a browser on HTTP, pass a `crypto` option). CI runs the tests on Node 20, 22 and 24.
+
 ## Send
 
 Pass the scanned QR or pasted text through unchanged.
