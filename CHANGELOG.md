@@ -6,13 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Changed
-- `package.json` now declares `engines.node` as `>=20`, which is what CI tested until now. npm warns when the installed Node is older, and fails if `engine-strict` is on. CI now runs the tests on Node 20, 22 and 24.
+### Fixed
+- `package.json` `exports` listed `import` before `types`. Conditions match in order, so TypeScript with `moduleResolution` `node16`, `nodenext`, or `bundler` could resolve the JavaScript entry first. `types` now comes first. Nothing else about the package entry changes.
 
 ### Added
 - The SDK checks the API key's environment prefix (`branta_live_`, `branta_staging_`, `branta_dev_`) against the configured `environment`. A mismatch makes `addPayment` throw `BrantaPaymentException` with the new reason `BrantaPaymentExceptionReason.ApiKeyWrongEnvironment` (`api_key_wrong_environment`) before any request, and `isApiKeyValid` return `false` without a request. The message names both environments and never contains the key. Keys with no recognized prefix, which are all keys issued before prefixes existed, are not checked. `verify` does not use a key and is unchanged.
 
 ### Changed
+- `package.json` now declares `engines.node` as `>=20`, which is what CI tested until now. npm warns when the installed Node is older, and fails if `engine-strict` is on. CI now runs the tests on Node 20, 22 and 24.
 - `BrantaEnvironment.Production` and `BrantaEnvironment.Staging` now point at the API hostnames, `https://api.branta.pro` and `https://api.staging.branta.pro`, instead of `guardrail.branta.pro` and `staging.guardrail.branta.pro`. The API is the same, so nothing changes for callers except the host that `verifyUrl` and hosted logo URLs carry. If you sign requests with HMAC yourself, sign the host you send to. The old hosts keep serving the API, so an older SDK version keeps working.
 
 ### Removed
