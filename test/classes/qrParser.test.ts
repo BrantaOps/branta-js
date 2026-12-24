@@ -70,19 +70,18 @@ describe('QRParser', () => {
     expect(result.destinationType).toBe(DestinationType.Bolt11);
   });
 
-  test('qrParser_lightningOfferUri_isUnverifiable', () => {
+  test('qrParser_lightningOfferUri_isBindable', () => {
     const result = new QRParser('lightning:lno1qcptest');
 
     expect(result.destination).toBe('lno1qcptest');
-    expect(result.destinationType).toBeUndefined();
-    expect(result.hasUnverifiableInstruction).toBe(true);
+    expect(result.hasUnverifiableInstruction).toBe(false);
   });
 
-  test('qrParser_plainOffer_hasNoDestinationType', () => {
+  test('qrParser_plainOffer_setsBolt12Type', () => {
     const result = new QRParser('lno1qcptest');
 
     expect(result.destination).toBe('lno1qcptest');
-    expect(result.destinationType).toBeUndefined();
+    expect(result.destinationType).toBe(DestinationType.Bolt12);
   });
 
   test('qrParser_lightningLnurlUri_isUnverifiable', () => {
@@ -585,18 +584,26 @@ describe('QRParser', () => {
     expect(result.hasUnverifiableInstruction).toBe(false);
   });
 
-  test('qrParser_lnoPayAndBolt12Query_areUnverifiable', () => {
-    const lno = new QRParser('bitcoin:bc1qmerchant?lno=lno1qqexample');
-    expect(lno.destinations.map((d) => d.value)).toEqual(['bc1qmerchant']);
-    expect(lno.hasUnverifiableInstruction).toBe(true);
+  test.each(['lno', 'bolt12'])('qrParser_%sParam_addsOffer', (key) => {
+    const result = new QRParser(`bitcoin:bc1qrecipient?${key}=lno1qqexample`);
 
-    const pay = new QRParser('bitcoin:bc1qmerchant?pay=bitcoin:bc1qother');
+    expect(result.destinations.map((d) => d.value)).toEqual(['bc1qrecipient', 'lno1qqexample']);
+    expect(result.destinations[1]!.type).toBe(DestinationType.Bolt12);
+    expect(result.hasUnverifiableInstruction).toBe(false);
+  });
+
+  test.each(['lno', 'bolt12'])('qrParser_%sParamThatIsNotAnOffer_isUnverifiable', (key) => {
+    const result = new QRParser(`bitcoin:bc1qrecipient?${key}=lnurl1dp68gurn8ghj`);
+
+    expect(result.destinations.map((d) => d.value)).toEqual(['bc1qrecipient']);
+    expect(result.hasUnverifiableInstruction).toBe(true);
+  });
+
+  test('qrParser_payQuery_isUnverifiable', () => {
+    const pay = new QRParser('bitcoin:bc1qrecipient?pay=bitcoin:bc1qother');
+
     expect(pay.hasUnverifiableInstruction).toBe(true);
-    expect(pay.destinations.map((d) => d.value)).toEqual(['bc1qmerchant']);
-
-    const bolt12 = new QRParser('bitcoin:bc1qmerchant?bolt12=lno1qqexample');
-    expect(bolt12.destinations.map((d) => d.value)).toEqual(['bc1qmerchant']);
-    expect(bolt12.hasUnverifiableInstruction).toBe(true);
+    expect(pay.destinations.map((d) => d.value)).toEqual(['bc1qrecipient']);
   });
 
   test('qrParser_tabInsideLightningScheme_stillTypesBolt11', () => {

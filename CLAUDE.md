@@ -4,7 +4,7 @@ TypeScript/ESM SDK published as `@branta-ops/branta`. Consumers (wallets, platfo
 
 ## Behavior contract
 
-What `verify` returns and how native ETH, ERC-681, Solana Pay, `tron:`, and `ton://transfer` URIs and Spark invoices are parsed: [Status rules](https://developer.branta.pro/setup/send/status-rules). Which rails encrypt with what key: [Encryption](https://developer.branta.pro/setup/receive/encryption). Send handling is on [Send](https://developer.branta.pro/setup/send), and the type list on [Destination types](https://developer.branta.pro/destination-types). Do not restate them here. Change the docs first, then the SDK.
+What `verify` returns and how native ETH, ERC-681, Solana Pay, `tron:`, and `ton://transfer` URIs, Spark invoices, and BOLT12 offers are parsed: [Status rules](https://developer.branta.pro/setup/send/status-rules). Which rails encrypt with what key: [Encryption](https://developer.branta.pro/setup/receive/encryption). Send handling is on [Send](https://developer.branta.pro/setup/send), and the type list on [Destination types](https://developer.branta.pro/destination-types). Do not restate them here. Change the docs first, then the SDK.
 
 Invariants that break silently. Check them before you change `verify` or `addPayment`:
 
@@ -16,6 +16,7 @@ Invariants that break silently. Check them before you change `verify` or `addPay
 - The payment POST sends `X-Branta-SDK: <language>/<version>`. A GET never does. [SDK header](https://developer.branta.pro/tech/api/receive#sdk-header)
 - `test/fixtures/native-eth-uris.json` is the native ETH URI vector list shared by every Branta SDK. Change a vector in all of them together.
 - `test/fixtures/spark-invoices.json` is the Spark invoice list shared by every Branta SDK: parse vectors (what is and is not an invoice) and the derived-key vector (secret and ciphertext). Change a vector in all of them together.
+- `test/fixtures/bolt12-offers.json` is the BOLT12 offer list shared by every Branta SDK: parse vectors, the URI forms, and the derived-key vector. Change a vector in all of them together.
 - `test/fixtures/brand-lookups.json` is the shared-key brand lookup list shared by every Branta SDK: the raw GET body and what `verify` must expose. Change a case in all of them together.
 - Keep parity with every 4.x Branta SDK. A public method added or changed here is mirrored in each of them.
 
@@ -24,7 +25,7 @@ Invariants that break silently. Check them before you change `verify` or `addPay
 - A missing crypto implementation throws `CryptoUnavailable` (`crypto_unavailable`). It is not a status.
 - A caller `AbortSignal` cancel is not `incomplete`. A 30s HTTP timeout is.
 - `Destination.id` is sent as `zk_id`. `zk: true` is always sent.
-- `verify` parses first. Multi-value payloads (`branta_id` / `branta_secret`, `lightning=`, `ark=`, `sp=`) go through `QRParser` whether they came from a scan or a paste.
+- `verify` parses first. Multi-value payloads (`branta_id` / `branta_secret`, `lightning=`, `ark=`, `sp=`, `lno=`) go through `QRParser` whether they came from a scan or a paste.
 - `DestinationType` is only what `addPayment` accepts. There is no `usdc_ton`. It waits on a named TON USDC jetton master.
 - `setBrand` is the builder method and `brand` is the wire field. `setChildPlatform`, `Payment.childPlatform`, and the `child_platform` field were removed in 5.0. Never send `child_platform`, and do not read it from a response.
 - Do not reintroduce `BrantaClientOptions`, `defaultApiKey`, `BrantaServerBaseUrl`, `QRParseException`, `Destination.zkId`, `Payment.btcPayServerPluginVersion`, or a two-argument `BrantaService` constructor.

@@ -1454,8 +1454,16 @@ describe('BrantaService', () => {
       expect(clientMock.getPayments).not.toHaveBeenCalled();
     });
 
-    test('verify_lnoInstruction_returnsUnknown', async () => {
+    test('verify_offerNotOnThePayment_returnsUnknown', async () => {
+      clientMock.getPayments.mockResolvedValue([encryptedBitcoinPayment()]);
       const qrText = `bitcoin:${BitcoinAddress}?lno=lno1qqattacker&branta_id=${EncryptedBitcoinAddress}&branta_secret=${Secret}`;
+      const result = await service.verify(qrText);
+
+      expectUnknown(result);
+    });
+
+    test('verify_lnoThatIsNotAnOffer_returnsUnknown', async () => {
+      const qrText = `bitcoin:${BitcoinAddress}?lno=lnurl1dp68gurn&branta_id=${EncryptedBitcoinAddress}&branta_secret=${Secret}`;
       const result = await service.verify(qrText);
 
       expectUnknown(result);

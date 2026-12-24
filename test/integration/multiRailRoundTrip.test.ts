@@ -183,6 +183,12 @@ const derivedKeyRails: DerivedKeyRail[] = [
   },
   {
     kind: 'derived',
+    type: DestinationType.Bolt12,
+    // Only Bech32 characters. `b`, `i`, `o`, and `1` are not in the set.
+    value: () => `lno1qqrndtrp${uniq().replace(/[bio1]/g, 'q')}`,
+  },
+  {
+    kind: 'derived',
     type: DestinationType.ArkAddress,
     value: () => `ark1qqroundtrip${uniq()}`,
   },

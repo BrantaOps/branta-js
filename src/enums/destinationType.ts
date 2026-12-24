@@ -1,6 +1,7 @@
 export const DestinationType = {
   BitcoinAddress: 'bitcoin_address',
   Bolt11: 'bolt11',
+  Bolt12: 'bolt12',
   ArkAddress: 'ark_address',
   SilentPayment: 'silent_payment',
   SparkInvoice: 'spark_invoice',

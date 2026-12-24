@@ -15,6 +15,8 @@ import { IncompleteError } from '../exceptions/incompleteError.js';
 import {
   getBaseUrl,
   getDerivedKeyType,
+  isBolt12,
+  normalizeDerivedKeyValue,
   toNormalizedHash,
   toUrlFragment,
 } from '../extensions/brantaExtensions.js';
@@ -90,6 +92,26 @@ const uniformOnChainAddress = (parser: QRParser): string | undefined => {
   return first;
 };
 
+/** The values that are looked up and bound by a key derived from them, each one once. */
+const derivedKeyValues = (parser: QRParser): string[] => [
+  ...new Set(
+    parser.destinations
+      .filter((d) => getDerivedKeyType(d.value) !== undefined)
+      .map((d) => normalizeDerivedKeyValue(d.value)),
+  ),
+];
+
+/**
+ * The values of a `bitcoin:` URI that names no address, such as `bitcoin:?lno=…`. Empty unless one of them is a BOLT12
+ * offer and every one is a derived-key value, so an on-chain address beside them is never skipped.
+ */
+const addresslessOfferValues = (parser: QRParser): string[] => {
+  if (parser.destination !== '') return [];
+  const values = parser.destinations.map((d) => d.value).filter((value) => value !== '');
+  const offerOnly = values.some(isBolt12) && values.every((value) => getDerivedKeyType(value) !== undefined);
+  return offerOnly ? derivedKeyValues(parser) : [];
+};
+
 /** Types this scan may decrypt. One ERC-681, Solana Pay, `tron:`, or `ton://transfer` rail, or bitcoin. */
 const expectedSecretKeyTypes = (parser: QRParser): ReadonlySet<DestinationType> | undefined => {
   if (parser.expectedSecretKeyTypes === undefined || parser.expectedSecretKeyTypes.length === 0) {
@@ -136,7 +158,8 @@ export class BrantaService implements IBrantaService {
 
   async verify(input: string, options?: BrantaApiOptions, signal?: AbortSignal): Promise<VerifyResult> {
     const parser = new QRParser(input);
-    const lookup = parser.onChainEncryptionText ?? parser.destination ?? '';
+    const [offer, ...besideOffer] = addresslessOfferValues(parser);
+    const lookup = parser.onChainEncryptionText ?? offer ?? parser.destination ?? '';
 
     try {
       const expectedOnChainAddress = uniformOnChainAddress(parser);
@@ -146,9 +169,7 @@ export class BrantaService implements IBrantaService {
       }
 
       if (parser.hasBrantaParams()) {
-        const additionalValues = parser.destinations
-          .filter((d) => getDerivedKeyType(d.value) !== undefined)
-          .map((d) => d.value);
+        const additionalValues = derivedKeyValues(parser);
         if (expectedOnChainAddress === undefined && additionalValues.length === 0) {
           return { status: VerifyStatus.Unknown, verifyUrl: this.buildVerifyUrl(options, lookup) };
         }
@@ -164,12 +185,12 @@ export class BrantaService implements IBrantaService {
         return toVerifyResult(payments, verifyUrl);
       }
 
-      const destination = parser.destination!;
+      const destination = offer ?? parser.destination!;
       if (getDerivedKeyType(destination) === undefined) {
         return { status: VerifyStatus.Unknown, verifyUrl: this.buildVerifyUrl(options, destination) };
       }
 
-      const { payments, verifyUrl } = await this.lookupByDerivedKey(destination, options, signal);
+      const { payments, verifyUrl } = await this.lookupByDerivedKey(destination, besideOffer, options, signal);
       return toVerifyResult(payments, verifyUrl);
     } catch (err) {
       if (err instanceof TamperedError) {
@@ -222,7 +243,8 @@ export class BrantaService implements IBrantaService {
     const derivedType = getDerivedKeyType(plainValue);
     if (derivedType === undefined) return false;
 
-    const key = await toNormalizedHash(plainValue, this.crypto);
+    const normalizedValue = normalizeDerivedKeyValue(plainValue);
+    const key = await toNormalizedHash(normalizedValue, this.crypto);
     let bound = false;
     for (const destination of payment.destinations) {
       if (destination.isEncrypted === false || destination.type !== derivedType) continue;
@@ -239,7 +261,7 @@ export class BrantaService implements IBrantaService {
         // Key didn't match this destination — leave it encrypted.
         continue;
       }
-      if (decrypted.toLowerCase() !== plainValue.toLowerCase()) {
+      if (decrypted.toLowerCase() !== normalizedValue) {
         throw new TamperedError();
       }
       destination.value = decrypted;
@@ -253,12 +275,14 @@ export class BrantaService implements IBrantaService {
     return bound;
   }
 
+  /** Looks up by `destinationValue`. A payment counts only if it binds that value and every one in `alsoBind`. */
   private async lookupByDerivedKey(
     destinationValue: string,
+    alsoBind: string[],
     options?: BrantaApiOptions,
     signal?: AbortSignal,
   ): Promise<{ payments: Payment[]; verifyUrl: string }> {
-    const normalizedDestination = destinationValue.toLowerCase();
+    const normalizedDestination = normalizeDerivedKeyValue(destinationValue);
     const lookupValue = await this.aesEncryption.encrypt(
       normalizedDestination,
       await toNormalizedHash(normalizedDestination, this.crypto),
@@ -270,9 +294,11 @@ export class BrantaService implements IBrantaService {
     const keys: Record<string, string> = {};
     const bound: Payment[] = [];
     for (const payment of payments) {
-      if (await this.decryptDerivedKeyDestinations(payment, normalizedDestination, keys)) {
-        bound.push(payment);
+      let allBound = true;
+      for (const value of [normalizedDestination, ...alsoBind]) {
+        if (!(await this.decryptDerivedKeyDestinations(payment, value, keys))) allBound = false;
       }
+      if (allBound) bound.push(payment);
     }
 
     return { payments: bound, verifyUrl: this.buildVerifyUrl(options, lookupValue, keys) };
@@ -382,7 +408,7 @@ export class BrantaService implements IBrantaService {
         if (derivedType === undefined) {
           throw new BrantaPaymentException(`destination type '${destination.type}' cannot be encrypted`);
         }
-        const normalizedValue = destination.value.toLowerCase();
+        const normalizedValue = normalizeDerivedKeyValue(destination.value);
         const key = await toNormalizedHash(normalizedValue, this.crypto);
         destination.value = await this.aesEncryption.encrypt(normalizedValue, key, true);
         encryptedToKey[destination.value] = key;
