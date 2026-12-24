@@ -1,5 +1,12 @@
 import { DestinationType, evmTokenType, solanaTokenType, tonTokenType, tronTokenType } from '../enums/destinationType.js';
-import { getDerivedKeyType, isArk, isBolt11, isSilentPayment, isSparkInvoice } from '../extensions/brantaExtensions.js';
+import {
+  getDerivedKeyType,
+  isArk,
+  isBolt11,
+  isBolt12,
+  isSilentPayment,
+  isSparkInvoice,
+} from '../extensions/brantaExtensions.js';
 
 export interface QrDestination {
   value: string;
@@ -42,6 +49,7 @@ const startsWithI = (value: string, prefix: string): boolean => value.toLowerCas
 
 const detectDestinationType = (value: string): DestinationType | undefined => {
   if (isBolt11(value)) return DestinationType.Bolt11;
+  if (isBolt12(value)) return DestinationType.Bolt12;
   if (isArk(value)) return DestinationType.ArkAddress;
   if (isSilentPayment(value)) return DestinationType.SilentPayment;
   if (isSparkInvoice(value)) return DestinationType.SparkInvoice;
@@ -291,8 +299,8 @@ export class QRParser {
       addBindable(queryParams.get('bc'), DestinationType.BitcoinAddress, true);
       addBindable(queryParams.get('tb'), DestinationType.BitcoinAddress, true);
       addBindable(queryParams.get('sp'), detectDestinationType(queryParams.get('sp') ?? ''), false);
-      if (queryParams.get('bolt12') !== undefined) this.hasUnverifiableInstruction = true;
-      if (queryParams.get('lno') !== undefined) this.hasUnverifiableInstruction = true;
+      addBindable(queryParams.get('lno'), detectDestinationType(queryParams.get('lno') ?? ''), false);
+      addBindable(queryParams.get('bolt12'), detectDestinationType(queryParams.get('bolt12') ?? ''), false);
       if (queryParams.get('pay') !== undefined) this.hasUnverifiableInstruction = true;
 
       if (this.destinations.some((d) => d.secretKey)) {

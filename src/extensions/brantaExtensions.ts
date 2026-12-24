@@ -79,9 +79,32 @@ export function isSparkInvoice(value: string): boolean {
   return value.length >= SPARK_INVOICE_MIN_LENGTH && SPARK_INVOICE.test(value);
 }
 
-/** bolt11, Ark, silent payments, and Spark invoices encrypt with a key derived from the value. */
+// `lno1` and then only Bech32 characters. An offer has no checksum, so nothing else is checked here.
+const BOLT12_OFFER = /^lno1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]+$/i;
+
+// A `+` between two characters joins the parts of a split offer, along with any whitespace after it.
+const BOLT12_JOIN = /(?<=[^+ \t\r\n])\+[ \t\r\n]*(?=[^+ \t\r\n])/g;
+
+/** The offer with its `+` joins removed, in the case it was written. Undefined when the value is not an offer. */
+export function joinBolt12Offer(value: string): string | undefined {
+  if (value !== value.toLowerCase() && value !== value.toUpperCase()) return undefined;
+  const joined = value.replace(BOLT12_JOIN, '');
+  return BOLT12_OFFER.test(joined) ? joined : undefined;
+}
+
+export function isBolt12(value: string): boolean {
+  return joinBolt12Offer(value) !== undefined;
+}
+
+/** The form of a derived-key value that is encrypted: lowercased, and for a BOLT12 offer, joined first. */
+export function normalizeDerivedKeyValue(value: string): string {
+  return (joinBolt12Offer(value) ?? value).toLowerCase();
+}
+
+/** bolt11, BOLT12 offers, Ark, silent payments, and Spark invoices encrypt with a key derived from the value. */
 export function getDerivedKeyType(value: string): DestinationType | undefined {
   if (isBolt11(value)) return DestinationType.Bolt11;
+  if (isBolt12(value)) return DestinationType.Bolt12;
   if (isArk(value)) return DestinationType.ArkAddress;
   if (isSilentPayment(value)) return DestinationType.SilentPayment;
   if (isSparkInvoice(value)) return DestinationType.SparkInvoice;

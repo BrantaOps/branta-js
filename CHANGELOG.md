@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- `DestinationType.Bolt12` (`bolt12`) for BOLT12 offers. It is a derived-key type like bolt11: `addPayment` removes the `+` joins, lowercases the offer, and encrypts it with the SHA-256 of that string, so `verify` finds it from the offer alone. `addPayment` also detects an offer with no type given.
+- `verify` accepts an offer bare (`lno1…`), as `lightning:lno1…`, and in a `bitcoin:` URI as `lno=` or `bolt12=`, with or without an on-chain address. All lowercase or all uppercase; mixed case is `unknown`.
+
+### Changed
+- `lno=` and `bolt12=` in a `bitcoin:` URI no longer make the whole scan `unknown`. The offer must be on the payment, like every other value in the URI, or the result is `unknown`.
+- A payment that names one value twice, such as the same offer under `lno=` and `bolt12=`, is no longer `unknown`.
+
 ## [5.0.0] - 2026-12-21
 
 Upgrading from 4.x: see [Upgrading from 4.x](README.md#upgrading-from-4x).
