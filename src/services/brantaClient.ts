@@ -62,17 +62,16 @@ export class BrantaClient implements IBrantaClient {
     const baseUrl = this.resolveBaseUrl(options);
     const headers = this.buildHeaders(options, false);
 
-    const response = await this.fetchWithTimeout(
+    const { response, text } = await this.fetchWithTimeout(
       `${baseUrl}/v2/payments/${encodeURIComponent(destinationValue)}`,
       { method: 'GET', headers },
       signal,
-      { mapTimeoutToIncomplete: true },
+      { mapTimeoutToIncomplete: true, readBody: true },
     );
 
     if (response.status === 404) return [];
     if (!response.ok) throw new IncompleteError(this.statusText(response.status));
 
-    const text = await response.text();
     if (text.length === 0) return [];
 
     let payments: Payment[];
@@ -100,18 +99,17 @@ export class BrantaClient implements IBrantaClient {
 
     await this.applyHmacHeaders(headers, baseUrl, json, options);
 
-    const response = await this.fetchWithTimeout(
+    const { response, text } = await this.fetchWithTimeout(
       `${baseUrl}/v2/payments`,
       { method: 'POST', headers, body: json },
       signal,
-      { mapTimeoutToIncomplete: false },
+      { mapTimeoutToIncomplete: false, readBody: true },
     );
 
     if (!response.ok) {
       throw new BrantaPaymentException(this.statusText(response.status));
     }
 
-    const text = await response.text();
     if (text.length === 0) return undefined;
 
     const parsed = JSON.parse(text) as Record<string, unknown>;
@@ -124,26 +122,26 @@ export class BrantaClient implements IBrantaClient {
     if (this.wrongEnvironmentMessage(options) !== undefined) return false;
     const headers = this.buildHeaders(options, true);
 
-    const response = await this.fetchWithTimeout(
+    const { response } = await this.fetchWithTimeout(
       `${baseUrl}/v2/api-keys/health-check`,
       { method: 'GET', headers },
       signal,
-      { mapTimeoutToIncomplete: false },
+      { mapTimeoutToIncomplete: false, readBody: false },
     );
 
     return response.ok;
   }
 
   /**
-   * Runs fetch with a 30s wall clock. Caller abort stays AbortError.
+   * Runs fetch, and reads a successful body if asked, under one 30s wall clock. Caller abort stays AbortError.
    * SDK timeout maps to IncompleteError on GET (verify) only.
    */
   private async fetchWithTimeout(
     url: string,
     init: RequestInit,
     callerSignal: AbortSignal | undefined,
-    opts: { mapTimeoutToIncomplete: boolean },
-  ): Promise<Response> {
+    opts: { mapTimeoutToIncomplete: boolean; readBody: boolean },
+  ): Promise<{ response: Response; text: string }> {
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -160,7 +158,10 @@ export class BrantaClient implements IBrantaClient {
     }
 
     try {
-      return await this.fetchImpl(url, { ...init, signal: controller.signal });
+      const response = await this.fetchImpl(url, { ...init, signal: controller.signal });
+      // fetch resolves at the headers. The body can still stall or drop.
+      const text = opts.readBody && response.ok ? await response.text() : '';
+      return { response, text };
     } catch (err) {
       if (timedOut) {
         if (opts.mapTimeoutToIncomplete) throw new IncompleteError('Timeout');

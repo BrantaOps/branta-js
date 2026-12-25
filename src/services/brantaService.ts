@@ -136,13 +136,12 @@ export class BrantaService implements IBrantaService {
 
   async verify(input: string, options?: BrantaApiOptions, signal?: AbortSignal): Promise<VerifyResult> {
     const parser = new QRParser(input);
-    const lookup = parser.onChainEncryptionText ?? parser.destination ?? '';
 
     try {
       const expectedOnChainAddress = uniformOnChainAddress(parser);
 
       if (parser.hasUnverifiableInstruction) {
-        return { status: VerifyStatus.Unknown, verifyUrl: this.buildVerifyUrl(options, lookup) };
+        return { status: VerifyStatus.Unknown, verifyUrl: await this.unresolvedVerifyUrl(parser, options) };
       }
 
       if (parser.hasBrantaParams()) {
@@ -150,7 +149,7 @@ export class BrantaService implements IBrantaService {
           .filter((d) => getDerivedKeyType(d.value) !== undefined)
           .map((d) => d.value);
         if (expectedOnChainAddress === undefined && additionalValues.length === 0) {
-          return { status: VerifyStatus.Unknown, verifyUrl: this.buildVerifyUrl(options, lookup) };
+          return { status: VerifyStatus.Unknown, verifyUrl: await this.unresolvedVerifyUrl(parser, options) };
         }
         const { payments, verifyUrl } = await this.lookupByBrantaId(
           parser.onChainEncryptionText!,
@@ -166,17 +165,17 @@ export class BrantaService implements IBrantaService {
 
       const destination = parser.destination!;
       if (getDerivedKeyType(destination) === undefined) {
-        return { status: VerifyStatus.Unknown, verifyUrl: this.buildVerifyUrl(options, destination) };
+        return { status: VerifyStatus.Unknown, verifyUrl: await this.unresolvedVerifyUrl(parser, options) };
       }
 
       const { payments, verifyUrl } = await this.lookupByDerivedKey(destination, options, signal);
       return toVerifyResult(payments, verifyUrl);
     } catch (err) {
       if (err instanceof TamperedError) {
-        return { status: VerifyStatus.Tampered, verifyUrl: this.buildVerifyUrl(options, lookup) };
+        return { status: VerifyStatus.Tampered, verifyUrl: await this.unresolvedVerifyUrl(parser, options) };
       }
       if (err instanceof IncompleteError) {
-        return { status: VerifyStatus.Incomplete, verifyUrl: this.buildVerifyUrl(options, lookup) };
+        return { status: VerifyStatus.Incomplete, verifyUrl: await this.unresolvedVerifyUrl(parser, options) };
       }
       throw err;
     }
@@ -259,11 +258,7 @@ export class BrantaService implements IBrantaService {
     signal?: AbortSignal,
   ): Promise<{ payments: Payment[]; verifyUrl: string }> {
     const normalizedDestination = destinationValue.toLowerCase();
-    const lookupValue = await this.aesEncryption.encrypt(
-      normalizedDestination,
-      await toNormalizedHash(normalizedDestination, this.crypto),
-      true,
-    );
+    const lookupValue = await this.derivedLookupValue(normalizedDestination);
 
     const payments = await this.client.getPayments(lookupValue, options, signal);
 
@@ -276,6 +271,31 @@ export class BrantaService implements IBrantaService {
     }
 
     return { payments: bound, verifyUrl: this.buildVerifyUrl(options, lookupValue, keys) };
+  }
+
+  private async derivedLookupValue(normalizedDestination: string): Promise<string> {
+    return this.aesEncryption.encrypt(
+      normalizedDestination,
+      await toNormalizedHash(normalizedDestination, this.crypto),
+      true,
+    );
+  }
+
+  /**
+   * The link for a result that did not come back from a lookup. It carries `branta_id` or an encrypted value, never a
+   * readable destination, because opening the link sends its path to Branta. Empty when there is neither.
+   */
+  private async unresolvedVerifyUrl(parser: QRParser, options: BrantaApiOptions | undefined): Promise<string> {
+    if (parser.onChainEncryptionText) return this.buildVerifyUrl(options, parser.onChainEncryptionText);
+
+    const destination = parser.destination;
+    if (destination === undefined || getDerivedKeyType(destination) === undefined) return '';
+    try {
+      return this.buildVerifyUrl(options, await this.derivedLookupValue(destination.toLowerCase()));
+    } catch {
+      // Encryption is unavailable. A missing link is better than a readable one, and the status still stands.
+      return '';
+    }
   }
 
   private async decryptDestinations(

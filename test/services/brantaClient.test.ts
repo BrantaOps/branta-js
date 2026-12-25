@@ -455,3 +455,54 @@ describe('BrantaService timeoutMs', () => {
     expect(() => new BrantaService({ environment: BrantaEnvironment.Localhost, timeoutMs: 0 })).toThrow(/timeoutMs must be/);
   });
 });
+
+describe('BrantaClient response body', () => {
+  const address = 'sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv';
+
+  // Like fetch: the headers arrive, then the body fails or never finishes. Aborting the request errors the body.
+  const fetchWithBody = (start: (body: ReadableStreamDefaultController<Uint8Array>) => void): typeof fetch =>
+    jest.fn(async (_url: string, init: RequestInit) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          init.signal?.addEventListener('abort', () => {
+            const err = new Error('This operation was aborted');
+            err.name = 'AbortError';
+            controller.error(err);
+          });
+          start(controller);
+        },
+      });
+      return new Response(body, { status: 200 });
+    }) as unknown as typeof fetch;
+
+  const dropped = fetchWithBody((body) => body.error(new TypeError('terminated')));
+  const stalled = fetchWithBody(() => {});
+  const service = (fetchImpl: typeof fetch) =>
+    new BrantaService({ environment: BrantaEnvironment.Localhost, fetchImpl, timeoutMs: 20 });
+
+  test('verify is incomplete when the connection drops during the body', async () => {
+    await expect(service(dropped).verify(address)).resolves.toMatchObject({ status: VerifyStatus.Incomplete });
+  });
+
+  test('verify is incomplete when the body stalls past the timeout', async () => {
+    await expect(service(stalled).verify(address)).resolves.toMatchObject({ status: VerifyStatus.Incomplete });
+  });
+
+  test('caller abort during the body stays AbortError', async () => {
+    const caller = new AbortController();
+    const lookup = new BrantaClient(options, stalled, undefined, 1000).getPayments('value', undefined, caller.signal);
+    setTimeout(() => caller.abort(), 5);
+
+    await expect(lookup).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  test('SDK timeout during a POST body throws', async () => {
+    const client = new BrantaClient(options, stalled, undefined, 20);
+
+    await expect(client.postPayment({ destinations: [] } as never)).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  test('the health check does not wait for a body', async () => {
+    await expect(new BrantaClient(options, stalled, undefined, 1000).isApiKeyValid()).resolves.toBe(true);
+  });
+});
