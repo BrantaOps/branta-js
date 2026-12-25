@@ -1145,7 +1145,7 @@ describe('BrantaService', () => {
       const result = await service.verify(`bitcoin:${BitcoinAddress}`);
 
       expectUnknown(result);
-      expect(result.verifyUrl).toBe(`http://localhost:3000/v2/verify/${BitcoinAddress}`);
+      expect(result.verifyUrl).toBe('');
       expect(clientMock.getPayments).not.toHaveBeenCalled();
     });
 
@@ -1213,7 +1213,7 @@ describe('BrantaService', () => {
       const result = await service.verify(`lightning:${Bolt11Invoice}`);
 
       expectTampered(result);
-      expect(result.verifyUrl).toBe(`http://localhost:3000/v2/verify/${Bolt11Invoice}`);
+      expect(result.verifyUrl).toBe(`http://localhost:3000/v2/verify/${EncryptedBolt11}`);
       expect(result.verifyUrl.includes('#')).toBe(false);
     });
 
@@ -1576,6 +1576,41 @@ describe('BrantaService', () => {
 
       expectIncomplete(result);
       expect(result.verifyUrl).toBe(`http://localhost:3000/v2/verify/${EncryptedBitcoinAddress}`);
+    });
+
+    test('verify_bareAddresses_haveNoVerifyUrl', async () => {
+      for (const input of [BitcoinAddress, `bitcoin:${BitcoinAddress}`, '0x1111111111111111111111111111111111111111', 'not a payment']) {
+        const result = await service.verify(input);
+
+        expectUnknown(result);
+        expect(result.verifyUrl).toBe('');
+      }
+    });
+
+    test('verify_incompleteDerivedKeyLookup_linksTheEncryptedValue', async () => {
+      clientMock.getPayments.mockRejectedValue(new IncompleteError('InternalServerError'));
+
+      const result = await service.verify(`lightning:${Bolt11Invoice.toUpperCase()}`);
+
+      expectIncomplete(result);
+      expect(result.verifyUrl).toBe(`http://localhost:3000/v2/verify/${EncryptedBolt11}`);
+    });
+
+    test('verify_unverifiableInstructionWithInvoice_linksTheEncryptedValue', async () => {
+      const result = await service.verify(`lightning:${Bolt11Invoice}?lno=lno1qqq`);
+
+      expectUnknown(result);
+      expect(result.verifyUrl).toBe(`http://localhost:3000/v2/verify/${EncryptedBolt11}`);
+      expect(clientMock.getPayments).not.toHaveBeenCalled();
+    });
+
+    test('verify_unverifiableInstructionWithInvoice_whenEncryptionFails_hasNoVerifyUrl', async () => {
+      aesMock.encrypt.mockRejectedValue(new Error('encryption is not available'));
+
+      const result = await service.verify(`lightning:${Bolt11Invoice}?lno=lno1qqq`);
+
+      expectUnknown(result);
+      expect(result.verifyUrl).toBe('');
     });
 
     test('verify_shouldForwardOptions_toClient', async () => {
