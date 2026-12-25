@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-24
+
+### Fixed
+- The timeout and error handling now cover the response body, not only the headers. A connection that dropped partway through the body made `verify` throw instead of returning `incomplete`. A body that stalled was not stopped by `timeoutMs`, and the caller's `AbortSignal` could not cancel it. The same applies to the body of an `addPayment` response: a stall now throws at the timeout.
+
 ## [5.0.0] - 2026-12-21
 
 Upgrading from 4.x: see [Upgrading from 4.x](README.md#upgrading-from-4x).
